@@ -245,9 +245,9 @@ CoreGraphics::CoreGraphics()noexcept
     }
 
     // create uniform buffer objects
-    m_Transform3DBuffer.Create(CORE_SHADER_BUFFER_TRANSFORM3D_NUM, CORE_GRAPHICS_UNIFORM_BUFFERS, CORE_GRAPHICS_UNIFORM_TRANSFORM3D_SIZE);
-    m_Transform2DBuffer.Create(CORE_SHADER_BUFFER_TRANSFORM2D_NUM, CORE_GRAPHICS_UNIFORM_BUFFERS, CORE_GRAPHICS_UNIFORM_TRANSFORM2D_SIZE);
-    m_AmbientBuffer    .Create(CORE_SHADER_BUFFER_AMBIENT_NUM,     CORE_GRAPHICS_UNIFORM_BUFFERS, CORE_GRAPHICS_UNIFORM_AMBIENT_SIZE);
+    m_Transform3DBuffer.Create(CORE_SHADER_BUFFER_TRANSFORM3D_NUM, CORE_GRAPHICS_UNIFORM_TRANSFORM3D_SIZE);
+    m_Transform2DBuffer.Create(CORE_SHADER_BUFFER_TRANSFORM2D_NUM, CORE_GRAPHICS_UNIFORM_TRANSFORM2D_SIZE);
+    m_AmbientBuffer    .Create(CORE_SHADER_BUFFER_AMBIENT_NUM,     CORE_GRAPHICS_UNIFORM_AMBIENT_SIZE);
 
     // reset camera and view frustum
     this->SetCamera(coreVector3(0.0f,0.0f,0.0f), coreVector3(0.0f,0.0f,-1.0f), coreVector3(0.0f,1.0f,0.0f));
@@ -437,8 +437,8 @@ void CoreGraphics::UpdateTransformation3D()
     {
         const coreMatrix4 mViewProj = m_mCamera * m_mPerspective;
 
-        // map buffer range
-        coreByte* pRange3D = m_Transform3DBuffer.MapWriteNext();
+        // map buffer base
+        coreByte* pRange3D = m_Transform3DBuffer.MapWriteBase();
 
         // update 3d-transformation data
         std::memcpy(pRange3D,        &mViewProj,      sizeof(coreMatrix4));
@@ -462,8 +462,8 @@ void CoreGraphics::UpdateTransformation2D()
 
     if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
     {
-        // map buffer range
-        coreByte* pRange2D = m_Transform2DBuffer.MapWriteNext();
+        // map buffer base
+        coreByte* pRange2D = m_Transform2DBuffer.MapWriteBase();
 
         // update 2d-transformation data
         std::memcpy(pRange2D,       &m_mOrtho,          sizeof(coreMatrix4));
@@ -488,8 +488,8 @@ void CoreGraphics::UpdateAmbient()
 
     if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
     {
-        // map buffer range
-        coreByte* pRange = m_AmbientBuffer.MapWriteNext();
+        // map buffer base
+        coreByte* pRange = m_AmbientBuffer.MapWriteBase();
 
         // update ambient data
         std::memcpy(pRange, m_aLight, CORE_GRAPHICS_UNIFORM_AMBIENT_SIZE);
@@ -1002,7 +1002,7 @@ void CoreGraphics::__HandleScreenshot()
                        else glReadPixels (0, 0, iWidthSrc, iHeight, GL_RGB, GL_UNSIGNED_BYTE,        NULL);
 
             // wait until finished
-            pScreenshot->oBuffer.SyncRead();
+            pScreenshot->oBuffer.SyncCreateRead();
         }
         else
         {

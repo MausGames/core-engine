@@ -20,11 +20,10 @@
 
 // ****************************************************************
 /* debug definitions */
-#define CORE_DEBUG_QUERIES         (4u)        // number of GPU timer-query pairs used for each measure object
-#define CORE_DEBUG_UNIFORM_VALUES  (4u)        // number of different shader debug values
-#define CORE_DEBUG_UNIFORM_BUFFERS (3u)        // number of concurrent uniform buffer objects
-#define CORE_DEBUG_SMOOTH_FACTOR   (0.02)      // factor used to smooth-out time values and reduce flickering (lower = smoother, but slower)
-#define CORE_DEBUG_OVERALL_NAME    "Overall"   // name for the overall performance output object
+#define CORE_DEBUG_QUERIES        (4u)        // number of GPU timer-query pairs used for each measure object
+#define CORE_DEBUG_UNIFORM_VALUES (4u)        // number of different shader debug values
+#define CORE_DEBUG_SMOOTH_FACTOR  (0.02)      // factor used to smooth-out time values and reduce flickering (lower = smoother, but slower)
+#define CORE_DEBUG_OVERALL_NAME   "Overall"   // name for the overall performance output object
 
 enum coreDebugCounter : coreUint8
 {

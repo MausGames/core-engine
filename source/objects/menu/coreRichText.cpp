@@ -131,7 +131,7 @@ void coreRichText::Render()
                 {
                     // invalidate and synchronize previous buffer
                     oPass.aInstanceBuffer.current().Invalidate();
-                    oPass.aInstanceBuffer.current().SyncWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
+                    oPass.aInstanceBuffer.current().SyncCreateWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
 
                     // switch to next available array and buffer
                     oPass.aiVertexArray  .next();
@@ -952,7 +952,7 @@ void coreRichText::__InitPass(corePass* OUTPUT pPass)
             if(CORE_GL_SUPPORT(ARB_half_float_vertex))
             {
                 // create instance data buffer (high quality compression)
-                it->Create(pPass->iNumInstances, CORE_RICHTEXT_INSTANCE_SIZE_HIGH, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+                it->Create(pPass->iNumInstances, CORE_RICHTEXT_INSTANCE_SIZE_HIGH, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_POSITION_NUM, CORE_VERTEX_SPEC_FLOAT_3X32, 0u, 0u);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_SIZE_NUM,     CORE_VERTEX_SPEC_FLOAT_2X16, 0u, 12u);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_ROTATION_NUM, CORE_VERTEX_SPEC_SNORM_2X16, 0u, 16u);
@@ -962,7 +962,7 @@ void coreRichText::__InitPass(corePass* OUTPUT pPass)
             else
             {
                 // create instance data buffer (low quality compression)
-                it->Create(pPass->iNumInstances, CORE_RICHTEXT_INSTANCE_SIZE_LOW, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+                it->Create(pPass->iNumInstances, CORE_RICHTEXT_INSTANCE_SIZE_LOW, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_POSITION_NUM, CORE_VERTEX_SPEC_FLOAT_3X32, 0u, 0u);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_SIZE_NUM,     CORE_VERTEX_SPEC_FLOAT_2X32, 0u, 12u);
                 it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_2D_ROTATION_NUM, CORE_VERTEX_SPEC_SNORM_2X16, 0u, 20u);

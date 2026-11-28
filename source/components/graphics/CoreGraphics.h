@@ -16,7 +16,6 @@
 // TODO 3: if(CORE_GL_SUPPORT(ARB_clip_control)) glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE); -> improves depth-precision (with F32, glDepthRange(1.0, 0.0);), breaks depth-dependent rendering (water, shadow) in Project One
 // TODO 5: <old comment style>
 // TODO 3: check for max number of draw buffers (GL_MAX_DRAW_BUFFERS) and color attachments (GL_MAX_COLOR_ATTACHMENTS), max render buffer size (GL_MAX_RENDERBUFFER_SIZE) and view-port dimension (GL_MAX_VIEWPORT_DIMS[0]&[1]), max number of vertex attributes (GL_MAX_VERTEX_ATTRIBS), max texture size (GL_MAX_TEXTURE_SIZE)
-// TODO 2: offset-binding is expensive on ANGLE (according to docs)
 // TODO 3: implement more granular default screenshot naming (currently you can basically create only one screenshot per second)
 // TODO 3: emscripten: emscripten_set_main_loop_timing: Cannot set timing mode for main loop since a main loop does not exist! Call emscripten_set_main_loop first to set one up.
 // TODO 3: not supported on WebGL (2): GL_MIN_MAP_BUFFER_ALIGNMENT, GL_CONTEXT_FLAGS, GL_CONTEXT_PROFILE_MASK, GL_TEXTURE_LOD_BIAS, GL_TEXTURE_COMPRESSION_HINT
@@ -28,7 +27,6 @@
 #define CORE_GRAPHICS_UNIFORM_TRANSFORM3D_SIZE (204u)                                       // 3d-transformation uniform data size (view-projection (64), camera matrix (64), perspective (64), camera position (12))
 #define CORE_GRAPHICS_UNIFORM_TRANSFORM2D_SIZE (80u)                                        // 2d-transformation uniform data size (ortho (64), resolution (16))
 #define CORE_GRAPHICS_UNIFORM_AMBIENT_SIZE     (CORE_GRAPHICS_LIGHTS * sizeof(coreLight))   // ambient uniform data size (light-positions (N*16), light-directions (N*16), light-values (N*16))
-#define CORE_GRAPHICS_UNIFORM_BUFFERS          (32u)                                        // number of concurrent uniform buffer objects
 
 
 // ****************************************************************

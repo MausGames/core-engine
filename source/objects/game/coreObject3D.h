@@ -240,7 +240,7 @@ template <typename F, typename G, typename H> void coreBatchList::CreateCustom(c
             glBindVertexArray(m_aiVertexArray[i]);
 
             // create custom attribute buffer
-            oBuffer.Create(m_iNumInstances, m_iCustomSize, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+            oBuffer.Create(m_iNumInstances, m_iCustomSize, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
             m_nDefineBufferFunc(&oBuffer);
 
             // set vertex data (custom only)

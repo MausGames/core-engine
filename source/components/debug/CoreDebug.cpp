@@ -140,7 +140,7 @@ CoreDebug::CoreDebug()noexcept
     }
 
     // create uniform buffer object
-    m_UniformBuffer.Create(CORE_SHADER_BUFFER_DEBUG_NUM, CORE_DEBUG_UNIFORM_BUFFERS, sizeof(coreVector4) * CORE_DEBUG_UNIFORM_VALUES);
+    m_UniformBuffer.Create(CORE_SHADER_BUFFER_DEBUG_NUM, sizeof(coreVector4) * CORE_DEBUG_UNIFORM_VALUES);
 
 #if defined(IMGUI_API)
 
@@ -558,8 +558,8 @@ void CoreDebug::__UpdateUniform()
 
     if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
     {
-        // map buffer range
-        coreByte* pRange = m_UniformBuffer.MapWriteNext();
+        // map buffer base
+        coreByte* pRange = m_UniformBuffer.MapWriteBase();
 
         // update debug data
         std::memcpy(pRange, &m_avUniformValue, sizeof(coreVector4) * CORE_DEBUG_UNIFORM_VALUES);

@@ -75,11 +75,19 @@ void coreDataBuffer::Create(const GLenum iTarget, const coreUint32 iSize, const 
     {
         if(CORE_GL_SUPPORT(ARB_buffer_storage) && CORE_GL_SUPPORT(ARB_map_buffer_range))
         {
-            // allocate dynamic immutable buffer memory
-            glBufferStorage(m_iTarget, m_iSize, pData, GL_MAP_PERSISTENT_BIT | GL_MAP_WRITE_BIT);
+            if(HAS_FLAG(m_eStorageType, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT) && (Core::Graphics->SystemGpuType() != CORE_GPU_TYPE_INTEL))   // # Intel perf: persistent mapping is very slow
+            {
+                // allocate dynamic immutable buffer memory (for persistent mapping)
+                glBufferStorage(m_iTarget, m_iSize, pData, GL_MAP_PERSISTENT_BIT | GL_MAP_WRITE_BIT);
 
-            // map persistent mapped buffer
-            m_pPersistentBuffer = s_cast<coreByte*>(glMapBufferRange(m_iTarget, 0, m_iSize, GL_MAP_PERSISTENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_FLUSH_EXPLICIT_BIT));
+                // map persistent mapped buffer
+                m_pPersistentBuffer = s_cast<coreByte*>(glMapBufferRange(m_iTarget, 0, m_iSize, GL_MAP_PERSISTENT_BIT | GL_MAP_WRITE_BIT | GL_MAP_FLUSH_EXPLICIT_BIT));
+            }
+            else
+            {
+                // allocate dynamic immutable buffer memory
+                glBufferStorage(m_iTarget, m_iSize, pData, GL_MAP_WRITE_BIT);
+            }
         }
         else
         {
@@ -147,9 +155,69 @@ void coreDataBuffer::Delete()
 
     // reset properties
     m_iIdentifier  = 0u;
-    m_eStorageType = CORE_DATABUFFER_STORAGE_STATIC;
+    m_eStorageType = CORE_DATABUFFER_STORAGE_UNDEFINED;
     m_iTarget      = 0u;
     m_iSize        = 0u;
+}
+
+
+// ****************************************************************
+/* bind the data buffer object */
+void coreDataBuffer::Bind(const GLenum iTarget, const GLuint iIdentifier)
+{
+    // check data buffer binding
+    if(s_aiBound[iTarget] == iIdentifier) return;
+    s_aiBound.at(iTarget) = iIdentifier;
+
+    // bind data buffer to target
+    glBindBuffer(iTarget, iIdentifier);
+}
+
+coreStatus coreDataBuffer::BindBase(const GLenum iTarget, const GLuint iIdentifier, const coreUint8 iBinding)
+{
+    if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
+    {
+        // bind data buffer to binding point
+        glBindBufferBase(iTarget, iBinding, iIdentifier);
+
+        // also set data buffer binding
+        s_aiBound[iTarget] = iIdentifier;
+
+        return CORE_OK;
+    }
+
+    return CORE_ERROR_SUPPORT;
+}
+
+coreStatus coreDataBuffer::BindRange(const GLenum iTarget, const GLuint iIdentifier, const coreUint8 iBinding, const coreUint32 iOffset, const coreUint32 iLength)
+{
+    if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
+    {
+        // bind data buffer to binding point
+        glBindBufferRange(iTarget, iBinding, iIdentifier, iOffset, iLength);
+
+        // also set data buffer binding
+        s_aiBound[iTarget] = iIdentifier;
+
+        return CORE_OK;
+    }
+
+    return CORE_ERROR_SUPPORT;
+}
+
+
+// ****************************************************************
+/* unbind the data buffer object */
+void coreDataBuffer::Unbind(const GLenum iTarget, const coreBool bFull)
+{
+    // reset current data buffer binding
+    s_aiBound[iTarget] = 0u;
+
+    if(bFull)
+    {
+        // unbind data buffer from target
+        glBindBuffer(iTarget, 0u);
+    }
 }
 
 
@@ -190,7 +258,7 @@ RETURN_RESTRICT coreByte* coreDataBuffer::MapWrite(const coreUint32 iOffset, con
     }
     else
     {
-        if((eMapType == CORE_DATABUFFER_MAP_INVALIDATE_ALL) && !DEFINED(_CORE_EMSCRIPTEN_))
+        if((eMapType == CORE_DATABUFFER_MAP_INVALIDATE_ALL) && !DEFINED(_CORE_EMSCRIPTEN_))   // # Emscripten perf: manual orphaning causes zero initialization
         {
             if(CORE_GL_SUPPORT(ARB_direct_state_access))
             {
@@ -663,18 +731,14 @@ void coreVertexBuffer::Activate(const coreUint8 iDivisor)
 coreUniformBuffer::coreUniformBuffer()noexcept
 : coreDataBuffer ()
 , m_iBinding     (0u)
-, m_iRangeCount  (0u)
-, m_iRangeSize   (0u)
-, m_aSync        {}
+, m_iBaseSize    (0u)
 {
 }
 
 coreUniformBuffer::coreUniformBuffer(coreUniformBuffer&& m)noexcept
 : coreDataBuffer (std::move(m))
 , m_iBinding     (m.m_iBinding)
-, m_iRangeCount  (m.m_iRangeCount)
-, m_iRangeSize   (m.m_iRangeSize)
-, m_aSync        (std::move(m.m_aSync))
+, m_iBaseSize    (m.m_iBaseSize)
 {
 }
 
@@ -694,10 +758,8 @@ coreUniformBuffer& coreUniformBuffer::operator = (coreUniformBuffer&& m)noexcept
 {
     // swap properties
     this->coreDataBuffer::operator = (std::move(m));
-    std::swap(m_iBinding,    m.m_iBinding);
-    std::swap(m_iRangeCount, m.m_iRangeCount);
-    std::swap(m_iRangeSize,  m.m_iRangeSize);
-    std::swap(m_aSync,       m.m_aSync);
+    std::swap(m_iBinding,  m.m_iBinding);
+    std::swap(m_iBaseSize, m.m_iBaseSize);
 
     return *this;
 }
@@ -705,21 +767,21 @@ coreUniformBuffer& coreUniformBuffer::operator = (coreUniformBuffer&& m)noexcept
 
 // ****************************************************************
 /* create buffer storage */
-void coreUniformBuffer::Create(const coreUint8 iBinding, const coreUint8 iRangeCount, const coreUint32 iRangeSize)
+coreStatus coreUniformBuffer::Create(const coreUint8 iBinding, const coreUint32 iBaseSize)
 {
     if(CORE_GL_SUPPORT(ARB_uniform_buffer_object))
     {
         // create buffer storage
-        this->coreDataBuffer::Create(GL_UNIFORM_BUFFER, iRangeCount * coreMath::CeilAlign(iRangeSize, 256u), NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
-
-        // create sync objects
-        m_aSync.resize(iRangeCount);
+        this->coreDataBuffer::Create(GL_UNIFORM_BUFFER, coreMath::CeilAlign(iBaseSize, 16u), NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
 
         // save properties
-        m_iBinding    = iBinding;
-        m_iRangeCount = iRangeCount;
-        m_iRangeSize  = iRangeSize;
+        m_iBinding  = iBinding;
+        m_iBaseSize = iBaseSize;
+
+        return CORE_OK;
     }
+
+    return CORE_ERROR_SUPPORT;
 }
 
 
@@ -732,41 +794,24 @@ void coreUniformBuffer::Delete()
     // delete buffer storage
     this->coreDataBuffer::Delete();
 
-    // delete sync objects
-    m_aSync.clear();
-
     // reset properties
-    m_iBinding    = 0u;
-    m_iRangeCount = 0u;
-    m_iRangeSize  = 0u;
+    m_iBinding  = 0u;
+    m_iBaseSize = 0u;
 }
 
 
 // ****************************************************************
-/* map and bind next buffer range */
-RETURN_RESTRICT coreByte* coreUniformBuffer::MapWriteNext()
+/* map and bind buffer base */
+RETURN_RESTRICT coreByte* coreUniformBuffer::MapWriteBase()
 {
     ASSERT(this->GetIdentifier())
 
-    // invalidate previous buffer range
-    if(CORE_GL_SUPPORT(ARB_invalidate_subdata))
-    {
-        if(!this->IsPersistent())
-        {
-            const coreUint32 iOldOffset = m_aSync.index() * coreMath::CeilAlign(m_iRangeSize, 256u);   // old
-            glInvalidateBufferSubData(this->GetIdentifier(), iOldOffset, coreMath::CeilAlign(m_iRangeSize, 256u));
-        }
-    }
+    // invalidate complete buffer
+    this->Invalidate();
 
-    // synchronize and switch to next sync object
-    m_aSync.current().Create(CORE_SYNC_CREATE_NORMAL);
-    m_aSync.next();
-    WARN_IF(m_aSync.current().Check(CORE_SYNC_WAIT_FOREVER) == CORE_BUSY) {}
+    // bind buffer base
+    this->BindBase(m_iBinding);
 
-    // bind next buffer range
-    const coreUint32 iNewOffset = m_aSync.index() * coreMath::CeilAlign(m_iRangeSize, 256u);   // new
-    glBindBufferRange(GL_UNIFORM_BUFFER, m_iBinding, this->GetIdentifier(), iNewOffset, coreMath::CeilAlign(m_iRangeSize, 16u));
-
-    // map buffer range
-    return this->MapWrite(iNewOffset, m_iRangeSize, CORE_DATABUFFER_MAP_UNSYNCHRONIZED);
+    // map buffer base
+    return this->MapWrite(0u, this->GetSize(), CORE_DATABUFFER_MAP_INVALIDATE_ALL);
 }

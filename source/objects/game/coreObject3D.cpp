@@ -517,7 +517,7 @@ void coreBatchList::__Reset(const coreResourceReset eInit)
                 if(CORE_GL_SUPPORT(ARB_half_float_vertex))
                 {
                     // create instance data buffer (high quality compression)
-                    it->Create(m_iNumInstances, CORE_BATCHLIST_INSTANCE_SIZE_HIGH, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+                    it->Create(m_iNumInstances, CORE_BATCHLIST_INSTANCE_SIZE_HIGH, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_POSITION_NUM, CORE_VERTEX_SPEC_FLOAT_3X32, 0u, 0u);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_SIZE_NUM,     CORE_VERTEX_SPEC_FLOAT_4X16, 0u, 12u);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_ROTATION_NUM, CORE_VERTEX_SPEC_SNORM_4X16, 0u, 20u);
@@ -527,7 +527,7 @@ void coreBatchList::__Reset(const coreResourceReset eInit)
                 else
                 {
                     // create instance data buffer (low quality compression)
-                    it->Create(m_iNumInstances, CORE_BATCHLIST_INSTANCE_SIZE_LOW, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+                    it->Create(m_iNumInstances, CORE_BATCHLIST_INSTANCE_SIZE_LOW, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_POSITION_NUM, CORE_VERTEX_SPEC_FLOAT_3X32, 0u, 0u);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_SIZE_NUM,     CORE_VERTEX_SPEC_FLOAT_3X32, 0u, 12u);
                     it->DefineAttribute(CORE_SHADER_ATTRIBUTE_DIV_ROTATION_NUM, CORE_VERTEX_SPEC_SNORM_4X16, 0u, 24u);
@@ -544,7 +544,7 @@ void coreBatchList::__Reset(const coreResourceReset eInit)
                     m_paCustomBuffer->next();
 
                     // create custom attribute buffer
-                    oBuffer.Create(m_iNumInstances, m_iCustomSize, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC);
+                    oBuffer.Create(m_iNumInstances, m_iCustomSize, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
                     m_nDefineBufferFunc(&oBuffer);
 
                     // set vertex data (custom only)
@@ -622,7 +622,7 @@ void coreBatchList::__RenderDefault(const coreProgramPtr& pProgramInstanced, con
 
             // invalidate and synchronize previous buffer
             m_paInstanceBuffer->current().Invalidate();
-            m_paInstanceBuffer->current().SyncWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
+            m_paInstanceBuffer->current().SyncCreateWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
 
             // switch to next available array and buffer
             m_aiVertexArray    .next();
@@ -767,7 +767,7 @@ void coreBatchList::__RenderCustom(const coreProgramPtr& pProgramInstanced, cons
 
             // invalidate and synchronize previous buffer
             m_paCustomBuffer->current().Invalidate();
-            m_paCustomBuffer->current().SyncWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
+            m_paCustomBuffer->current().SyncCreateWrite(CORE_DATABUFFER_MAP_INVALIDATE_ALL);
 
             // switch to next available buffer
             m_paCustomBuffer->select(m_paInstanceBuffer->index());

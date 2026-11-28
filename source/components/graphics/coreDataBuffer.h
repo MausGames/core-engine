@@ -13,7 +13,9 @@
 // TODO 5: improve vertex attribute array enable/disable for OGL (ES) 2.0 without vertex array objects, cache current enabled arrays, may need reset
 // TODO 5: <old comment style>
 // TODO 5: check for GL_ARB_map_buffer_alignment and ASSUME_ALIGNED
-// TODO 3: flushing on SyncRead might only be necessary when switching threads (but do I even need sync on the same thread? MapRead will stall and I should use multi-buffering then)
+// TODO 3: flushing on SyncCreateRead might only be necessary when switching threads (but do I even need sync on the same thread? MapRead will stall and I should use multi-buffering then)
+// TODO 2: binding vertex buffers with holes in the binding point indices could cause issues when mixing multiple VBOs with interleaved locations
+// TODO 3: support copy buffers (for reading and writing and nothing ?)
 
 // NOTE: superior objects have to handle resource-resets, to refill the buffers
 
@@ -47,10 +49,12 @@
 
 enum coreDataBufferStorage : coreUint8
 {
-    CORE_DATABUFFER_STORAGE_STATIC  = 0x01u,   // fast static buffer        (1 -> N, STATIC_DRAW)
-    CORE_DATABUFFER_STORAGE_DYNAMIC = 0x02u,   // writable dynamic buffer   (N -> N, DYNAMIC_DRAW), persistent mapped if supported
-    CORE_DATABUFFER_STORAGE_STREAM  = 0x04u,   // temporary buffer          (1 -> 1, STREAM_DRAW)
-    CORE_DATABUFFER_STORAGE_READ    = 0x08u    // readable temporary buffer (1 <- 1, STREAM_READ)
+    CORE_DATABUFFER_STORAGE_UNDEFINED          = 0x00u,   // not yet defined
+    CORE_DATABUFFER_STORAGE_STATIC             = 0x01u,   // fast static buffer        (1 -> N, STATIC_DRAW)
+    CORE_DATABUFFER_STORAGE_DYNAMIC            = 0x02u,   // writable dynamic buffer   (N -> N, DYNAMIC_DRAW), normal mapped if supported
+    CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT = 0x06u,   // writable dynamic buffer   (N -> N, DYNAMIC_DRAW), persistent mapped if supported
+    CORE_DATABUFFER_STORAGE_STREAM             = 0x08u,   // temporary buffer          (1 -> 1, STREAM_DRAW)
+    CORE_DATABUFFER_STORAGE_READ               = 0x10u    // readable temporary buffer (1 <- 1, STREAM_READ)
 };
 ENABLE_BITWISE(coreDataBufferStorage)
 
@@ -111,9 +115,13 @@ public:
     void Delete();
 
     /* bind and unbind the data buffer object */
-    inline void        Bind  ()const                                          {ASSERT(m_iIdentifier) coreDataBuffer::Bind(m_iTarget, m_iIdentifier);}
-    static inline void Bind  (const GLenum iTarget, const GLuint iIdentifier) {if(s_aiBound.count(iTarget)) {if(s_aiBound.at(iTarget) == iIdentifier) return;} s_aiBound[iTarget] = iIdentifier; glBindBuffer(iTarget, iIdentifier);}
-    static inline void Unbind(const GLenum iTarget, const coreBool bFull)     {if(bFull) coreDataBuffer::Bind(iTarget, 0u); else s_aiBound[iTarget] = 0u;}
+    inline void       Bind     ()const                                                                             {ASSERT(m_iIdentifier)        coreDataBuffer::Bind     (m_iTarget, m_iIdentifier);}
+    inline coreStatus BindBase (const coreUint8 iBinding)const                                                     {ASSERT(m_iIdentifier) return coreDataBuffer::BindBase (m_iTarget, m_iIdentifier, iBinding);}
+    inline coreStatus BindRange(const coreUint8 iBinding, const coreUint32 iOffset, const coreUint32 iLength)const {ASSERT(m_iIdentifier) return coreDataBuffer::BindRange(m_iTarget, m_iIdentifier, iBinding, iOffset, iLength);}
+    static void       Bind     (const GLenum iTarget, const GLuint iIdentifier);
+    static coreStatus BindBase (const GLenum iTarget, const GLuint iIdentifier, const coreUint8 iBinding);
+    static coreStatus BindRange(const GLenum iTarget, const GLuint iIdentifier, const coreUint8 iBinding, const coreUint32 iOffset, const coreUint32 iLength);
+    static void       Unbind   (const GLenum iTarget, const coreBool bFull);
 
     /* map buffer memory */
     RETURN_RESTRICT coreByte* MapWrite(const coreUint32 iOffset, const coreUint32 iLength, const coreDataBufferMap eMapType);
@@ -124,9 +132,9 @@ public:
     coreStatus Copy(const coreUint32 iReadOffset, const coreUint32 iWriteOffset, const coreUint32 iLength, coreDataBuffer* OUTPUT pDestination)const;
 
     /* protect buffer memory up to now */
-    inline void       SyncWrite(const coreDataBufferMap eMapType) {ASSERT(this->IsWritable()) if(CORE_GL_SUPPORT(ARB_map_buffer_range) && ((eMapType == CORE_DATABUFFER_MAP_UNSYNCHRONIZED) || this->IsPersistent())) m_Sync.Create(CORE_SYNC_CREATE_NORMAL);}
-    inline void       SyncRead ()                                 {ASSERT(this->IsReadable()) m_Sync.Create(CORE_SYNC_CREATE_FLUSHED);}
-    inline coreStatus SyncCheck(const coreUint64 iNanoWait)       {return m_Sync.Check(iNanoWait);}
+    inline void       SyncCreateWrite(const coreDataBufferMap eMapType) {ASSERT(this->IsWritable()) if(CORE_GL_SUPPORT(ARB_map_buffer_range) && ((eMapType == CORE_DATABUFFER_MAP_UNSYNCHRONIZED) || this->IsPersistent())) m_Sync.Create(CORE_SYNC_CREATE_NORMAL);}
+    inline void       SyncCreateRead ()                                 {ASSERT(this->IsReadable()) m_Sync.Create(CORE_SYNC_CREATE_FLUSHED);}
+    inline coreStatus SyncCheck      (const coreUint64 iNanoWait)       {return m_Sync.Check(iNanoWait);}
 
     /* reset content of the data buffer object */
     coreStatus Clear(const coreTextureSpec oTextureSpec, const void* pData = NULL);
@@ -206,11 +214,8 @@ public:
 class coreUniformBuffer final : public coreDataBuffer
 {
 private:
-    coreUint8  m_iBinding;           // uniform buffer binding point index
-    coreUint8  m_iRangeCount;        // number of buffer ranges
-    coreUint32 m_iRangeSize;         // size of each buffer range in bytes
-
-    coreRingDyn<coreSync> m_aSync;   // sync objects (for each range)
+    coreUint8  m_iBinding;    // uniform buffer binding point index
+    coreUint32 m_iBaseSize;   // size of the buffer base in bytes
 
 
 public:
@@ -224,16 +229,15 @@ public:
     coreUniformBuffer& operator = (coreUniformBuffer&& m)noexcept;
 
     /* control the uniform buffer object */
-    void Create(const coreUint8 iBinding, const coreUint8 iRangeCount, const coreUint32 iRangeSize);
-    void Delete();
+    coreStatus Create(const coreUint8 iBinding, const coreUint32 iBaseSize);
+    void       Delete();
 
-    /* map and bind next buffer range */
-    RETURN_RESTRICT coreByte* MapWriteNext();
+    /* map and bind buffer base */
+    RETURN_RESTRICT coreByte* MapWriteBase();
 
     /* get object properties */
-    inline const coreUint8&  GetBinding   ()const {return m_iBinding;}
-    inline const coreUint8&  GetRangeCount()const {return m_iRangeCount;}
-    inline const coreUint32& GetRangeSize ()const {return m_iRangeSize;}
+    inline const coreUint8&  GetBinding ()const {return m_iBinding;}
+    inline const coreUint32& GetBaseSize()const {return m_iBaseSize;}
 };
 
 
@@ -253,7 +257,7 @@ constexpr coreVertexSpec::coreVertexSpec(const GLenum iType, const coreUint8 iCo
 /* constructor */
 constexpr coreDataBuffer::coreDataBuffer()noexcept
 : m_iIdentifier       (0u)
-, m_eStorageType      (CORE_DATABUFFER_STORAGE_STATIC)
+, m_eStorageType      (CORE_DATABUFFER_STORAGE_UNDEFINED)
 , m_iTarget           (0u)
 , m_iSize             (0u)
 , m_iFallbackSize     (0u)
