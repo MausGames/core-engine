@@ -547,7 +547,40 @@ ONCE_END_STR
 /* get processor vendor string */
 const coreChar* coreData::SystemCpuVendor()
 {
-#if defined(_CORE_MACOS_)
+ONCE_START_STR
+
+#if defined(_CORE_LINUX_) && defined(_CORE_ARM_)
+
+    // open CPU info pseudo-file
+    coreChar acBuffer[0x1000];
+    if(coreData::__FileReadAll("/proc/cpuinfo", acBuffer, ARRAY_SIZE(acBuffer)))
+    {
+        // search CPU implementer entry
+        const coreChar* pcCursor = std::strstr(acBuffer, "CPU implementer");
+        if(pcCursor)
+        {
+            // search for delimiter (has variable margin)
+            pcCursor = std::strchr(pcCursor + coreStrLen("CPU implementer"), ':');
+            if(pcCursor)
+            {
+                // extract CPU implementer string
+                pcCursor += 1u;
+                for(; (*pcCursor) != '\0'; ++pcCursor)
+                {
+                    if(!std::isspace(*pcCursor))
+                    {
+                        const coreChar* pcEnd = std::strchr(pcCursor, '\n');
+                        if(pcEnd)
+                        {
+                            return PRINT("Implementer %.*s", coreInt32(pcEnd - pcCursor), pcCursor);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+#elif defined(_CORE_MACOS_)
 
     coreChar* pcString = coreData::__NextTempString();
 
@@ -562,6 +595,8 @@ const coreChar* coreData::SystemCpuVendor()
 
     // return CPUID processor vendor string
     return coreCPUID::Vendor();
+
+ONCE_END_STR
 }
 
 
@@ -569,7 +604,40 @@ const coreChar* coreData::SystemCpuVendor()
 /* get processor brand string */
 const coreChar* coreData::SystemCpuBrand()
 {
-#if defined(_CORE_MACOS_)
+ONCE_START_STR
+
+#if defined(_CORE_LINUX_) && defined(_CORE_ARM_)
+
+    // open CPU info pseudo-file
+    coreChar acBuffer[0x1000];
+    if(coreData::__FileReadAll("/proc/cpuinfo", acBuffer, ARRAY_SIZE(acBuffer)))
+    {
+        // search CPU part entry
+        const coreChar* pcCursor = std::strstr(acBuffer, "CPU part");
+        if(pcCursor)
+        {
+            // search for delimiter (has variable margin)
+            pcCursor = std::strchr(pcCursor + coreStrLen("CPU part"), ':');
+            if(pcCursor)
+            {
+                // extract CPU part string
+                pcCursor += 1u;
+                for(; (*pcCursor) != '\0'; ++pcCursor)
+                {
+                    if(!std::isspace(*pcCursor))
+                    {
+                        const coreChar* pcEnd = std::strchr(pcCursor, '\n');
+                        if(pcEnd)
+                        {
+                            return PRINT("Part %.*s", coreInt32(pcEnd - pcCursor), pcCursor);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+#elif defined(_CORE_MACOS_)
 
     coreChar* pcString = coreData::__NextTempString();
 
@@ -584,6 +652,8 @@ const coreChar* coreData::SystemCpuBrand()
 
     // return CPUID processor brand string
     return coreCPUID::Brand();
+
+ONCE_END_STR
 }
 
 
@@ -650,18 +720,9 @@ ONCE_START
 #elif defined(_CORE_LINUX_)
 
     // open CPU info pseudo-file
-    std::FILE* pFile = coreData::FileOpen("/proc/cpuinfo", CORE_FILE_OPEN_READ);
-    if(pFile)
+    coreChar acBuffer[0x1000];
+    if(coreData::__FileReadAll("/proc/cpuinfo", acBuffer, ARRAY_SIZE(acBuffer)))
     {
-        coreChar acBuffer[0x1000];
-
-        // read all data
-        const coreUintW iResult = std::fread(acBuffer, 1u, ARRAY_SIZE(acBuffer) - 1u, pFile);
-        acBuffer[iResult] = '\0';
-
-        // close file
-        std::fclose(pFile);
-
         // search CPU core entry
         const coreChar* pcCursor = std::strstr(acBuffer, "cpu cores");
         if(pcCursor)
@@ -676,7 +737,7 @@ ONCE_START
                 {
                     if(!std::isspace(*pcCursor))
                     {
-                        iCount = coreData::FromChars<coreUint32>(pcCursor, acBuffer + iResult);
+                        iCount = coreData::FromChars<coreUint32>(pcCursor, acBuffer + ARRAY_SIZE(acBuffer));
                         break;
                     }
                 }
@@ -928,18 +989,9 @@ coreBool coreData::DetectDebugger()
 #elif defined(_CORE_LINUX_)
 
     // open status pseudo-file
-    std::FILE* pFile = coreData::FileOpen("/proc/self/status", CORE_FILE_OPEN_READ);
-    if(pFile)
+    coreChar acBuffer[0x1000];
+    if(coreData::__FileReadAll("/proc/self/status", acBuffer, ARRAY_SIZE(acBuffer)))
     {
-        coreChar acBuffer[0x1000];
-
-        // read all data
-        const coreUintW iResult = std::fread(acBuffer, 1u, ARRAY_SIZE(acBuffer) - 1u, pFile);
-        acBuffer[iResult] = '\0';
-
-        // close file
-        std::fclose(pFile);
-
         // search tracing entry
         const coreChar* pcCursor = std::strstr(acBuffer, "TracerPid:");
         if(pcCursor)
@@ -3089,6 +3141,30 @@ const coreWchar* coreData::__ToNormalizedPath(const coreChar* pcPath)
 #endif
 
     return NULL;
+}
+
+
+// ****************************************************************
+/* read all possible file data */
+coreBool coreData::__FileReadAll(const coreChar* pcPath, coreChar* OUTPUT pcData, const coreUintW iSize)
+{
+    ASSERT(pcPath && pcData && iSize)
+
+    // open file
+    std::FILE* pFile = coreData::FileOpen(pcPath, CORE_FILE_OPEN_READ);
+    if(pFile)
+    {
+        // read all data (up to file or buffer size)
+        const coreUintW iResult = std::fread(pcData, 1u, iSize - 1u, pFile);
+        pcData[iResult] = '\0';
+
+        // close file
+        std::fclose(pFile);
+
+        return true;
+    }
+
+    return false;
 }
 
 

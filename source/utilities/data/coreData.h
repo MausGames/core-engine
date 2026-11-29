@@ -307,6 +307,9 @@ private:
     /* transform to fully normalized path (for Windows API) */
     static const coreWchar* __ToNormalizedPath(const coreChar* pcPath);
 
+    /* read all possible file data */
+    static coreBool __FileReadAll(const coreChar* pcPath, coreChar* OUTPUT pcData, const coreUintW iSize);
+
     /* initialize ICU library */
     static void __SetupICU();
 
