@@ -699,8 +699,9 @@ void CoreAudio::__UpdateSources()
 
     const auto nMuteVolumeFunc = [](coreFloat* OUTPUT pfVolume)
     {
-        // check if window is not visible
-        if(Core::System->GetWinHidden() && Core::Config->GetBool(CORE_CONFIG_AUDIO_MUTEHIDDEN))
+        // check if window is not visible or not focused
+        if((!Core::System->GetWinVisible() && (Core::Config->GetInt(CORE_CONFIG_AUDIO_AUTOMUTE) >= 1)) ||
+           (!Core::System->GetWinFocused() && (Core::Config->GetInt(CORE_CONFIG_AUDIO_AUTOMUTE) >= 2)))
         {
             // mute volume
             pfVolume[0] = 0.0f;

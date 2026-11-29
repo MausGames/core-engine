@@ -37,7 +37,8 @@ CoreSystem::CoreSystem()noexcept
 , m_bWinFocusLost    (false)
 , m_bWinPosChanged   (false)
 , m_bWinSizeChanged  (false)
-, m_bWinHidden       (false)
+, m_bWinVisible      (false)
+, m_bWinFocused      (false)
 , m_bTerminated      (false)
 {
     Core::Log->Header("💻 System Interface");
@@ -764,9 +765,13 @@ void CoreSystem::__UpdateWindow()
 {
 #if !defined(_CORE_EMSCRIPTEN_) && !defined(_CORE_SWITCH_)
 
+    // check current window flags
+    const SDL_WindowFlags iFlags = SDL_GetWindowFlags(m_pWindow);
+    m_bWinVisible = !HAS_FLAG_ANY(iFlags, SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED);
+    m_bWinFocused =  HAS_FLAG    (iFlags, SDL_WINDOW_INPUT_FOCUS);
+
     // reduce overhead if window is not visible
-    m_bWinHidden = HAS_FLAG_ANY(SDL_GetWindowFlags(m_pWindow), SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED);
-    if(m_bWinHidden) SDL_Delay(30u);
+    if(!m_bWinVisible) SDL_Delay(30u);
 
     // toggle between borderless and windowed mode
     if(Core::Input->GetKeyboardButton(CORE_INPUT_KEY(LALT),   CORE_INPUT_HOLD) &&

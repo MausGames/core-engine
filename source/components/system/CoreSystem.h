@@ -103,7 +103,8 @@ private:
     coreBool m_bWinFocusLost;                           // window/application lost focus (through event)
     coreBool m_bWinPosChanged;                          // window position changed (through event)
     coreBool m_bWinSizeChanged;                         // window size changed (through event)
-    coreBool m_bWinHidden;                              // window currently not visible
+    coreBool m_bWinVisible;                             // window currently visible
+    coreBool m_bWinFocused;                             // window currently focused
     coreBool m_bTerminated;                             // application will be terminated
 
 
@@ -162,7 +163,8 @@ public:
     inline const coreBool&       GetWinFocusLost   ()const                       {return m_bWinFocusLost;}
     inline const coreBool&       GetWinPosChanged  ()const                       {return m_bWinPosChanged;}
     inline const coreBool&       GetWinSizeChanged ()const                       {return m_bWinSizeChanged;}
-    inline const coreBool&       GetWinHidden      ()const                       {return m_bWinHidden;}
+    inline const coreBool&       GetWinVisible     ()const                       {return m_bWinVisible;}
+    inline const coreBool&       GetWinFocused     ()const                       {return m_bWinFocused;}
     inline const coreBool&       GetTerminated     ()const                       {return m_bTerminated;}
 
 
