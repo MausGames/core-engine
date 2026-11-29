@@ -177,6 +177,7 @@ public:
     /* detect special conditions */
     static coreBool DetectDebugger     ();
     static coreBool DetectRemoteSession();
+    static coreBool DetectMobile       ();
     static coreBool DetectRenderDoc    ();
     static coreBool DetectSteamDeck    ();
     static coreBool DetectX11          ();

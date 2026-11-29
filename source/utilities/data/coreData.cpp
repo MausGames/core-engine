@@ -1044,6 +1044,53 @@ coreBool coreData::DetectRemoteSession()
 
 
 // ****************************************************************
+/* detect mobile environment (dynamically) */
+coreBool coreData::DetectMobile()
+{
+ONCE_START
+
+#if defined(_CORE_EMSCRIPTEN_)
+
+    return EM_ASM_INT
+    ((
+        if('userAgentData' in navigator)
+        {
+            // check the user-agent client hint
+            return navigator.userAgentData.mobile;
+        }
+        else
+        {
+            const asPattern =
+            [
+                'Mobi',
+                'Android',
+                'iPhone',
+                'iPad'
+            ];
+
+            // check the user-agent string
+            return asPattern.some((sItem) =>
+            {
+                return navigator.userAgent.includes(sItem);
+            });
+        }
+    ));
+
+#elif defined(_CORE_MOBILE_)
+
+    return true;
+
+#else
+
+    return false;
+
+#endif
+
+ONCE_END
+}
+
+
+// ****************************************************************
 /* detect attached RenderDoc */
 coreBool coreData::DetectRenderDoc()
 {

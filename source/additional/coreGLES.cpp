@@ -89,10 +89,10 @@ void __coreInitOpenGLES()
         {
             ASSERT(iProvokeMode == GL_FIRST_VERTEX_CONVENTION)
             EM_ASM
-            ({
+            ((
                 const pExtension = Module['ctx'].getExtension('WEBGL_provoking_vertex');
                 if(pExtension) pExtension['provokingVertexWEBGL'](pExtension['FIRST_VERTEX_CONVENTION_WEBGL']);
-            });
+            ));
         };
 
     #endif
