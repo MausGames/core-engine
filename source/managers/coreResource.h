@@ -232,7 +232,8 @@ public:
     template <typename T>                                void                Free        (coreResourcePtr<T>* OUTPUT pptResourcePtr);
 
     /* get existing resource handle */
-    inline coreResourceHandle* Get(const coreHashString& sName)const {if(!sName) return NULL; WARN_IF(!m_apHandle.count_bs(sName)) return NULL; return m_apHandle.at_bs(sName);}
+    inline coreResourceHandle* Get   (const coreHashString& sName)const {if(!sName) return NULL; WARN_IF(!m_apHandle.count_bs(sName)) return NULL; return m_apHandle.at_bs(sName);}
+    inline coreBool            Exists(const coreHashString& sName)const {return m_apHandle.count_bs(sName);}
 
     /* retrieve archives and resource files */
     coreArchive* RetrieveArchive(const coreHashString& sPath);

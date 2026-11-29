@@ -36,9 +36,9 @@
 STATIC_ASSERT(CORE_DATA_STRING_LEN >= CORE_DATA_MAX_PATH)
 
 #if defined(_CORE_DEBUG_)
-    #define PRINT(...)   ([&]() {if(false) std::printf(__VA_ARGS__); return coreData::Print(__VA_ARGS__);}())   // enable format-specifier checking
+    #define PRINT(...) ([&]() {if(false) std::printf(__VA_ARGS__); return coreData::Print(__VA_ARGS__);}())   // enable format-specifier checking
 #else
-    #define PRINT(...)   (coreData::Print(__VA_ARGS__))
+    #define PRINT(...) (coreData::Print(__VA_ARGS__))
 #endif
 
 #if defined(_CORE_DEBUG_)
@@ -389,15 +389,15 @@ template <typename T> const coreChar* coreData::TypeName()
 
     // analyze function signature (const char* __cdecl coreData::TypeName<int>(void))
     static const coreChar* s_pcBase = __FUNCSIG__;
-    static const coreChar* s_pcFrom = std::strchr (s_pcBase, '<') + 1u; if(s_pcFrom - 1u == NULL) return "";
-    static const coreChar* s_pcTo   = std::strrchr(s_pcFrom, '>');      if(s_pcTo        == NULL) return "";
+    static const coreChar* s_pcFrom = std::strchr (s_pcBase, '<') + 1u; WARN_IF(s_pcFrom - 1u == NULL) return "";
+    static const coreChar* s_pcTo   = std::strrchr(s_pcFrom, '>');      WARN_IF(s_pcTo        == NULL) return "";
 
 #elif defined(_CORE_GCC_) || defined(_CORE_CLANG_)
 
     // analyze function signature (const char* coreData::TypeName() [with T = int])
     static const coreChar* s_pcBase = __PRETTY_FUNCTION__;
-    static const coreChar* s_pcFrom = std::strchr (s_pcBase, '=') + 2u; if(s_pcFrom - 2u == NULL) return "";
-    static const coreChar* s_pcTo   = std::strrchr(s_pcFrom, ']');      if(s_pcTo        == NULL) return "";
+    static const coreChar* s_pcFrom = std::strchr (s_pcBase, '=') + 2u; WARN_IF(s_pcFrom - 2u == NULL) return "";
+    static const coreChar* s_pcTo   = std::strrchr(s_pcFrom, ']');      WARN_IF(s_pcTo        == NULL) return "";
 
 #endif
 

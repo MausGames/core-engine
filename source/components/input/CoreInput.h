@@ -35,7 +35,7 @@
 #define __CORE_INPUT_COUNT(x,c)         {if(x) for(coreUintW j = 0u; j < CORE_INPUT_TYPES; ++j) if(HAS_BIT(x, j)) {++(c)[j]; ADD_BIT(m_iAnyButton, j)}}
 #define __CORE_INPUT_JOYSTICK(i)        (m_aJoystick[MIN(i, m_aJoystick.size() - 1u)])
 
-#define CORE_INPUT_BUTTONS_KEYBOARD     (287u)   // number of handled keyboard buttons (# SDL_SCANCODE_COUNT)
+#define CORE_INPUT_BUTTONS_KEYBOARD     (288u)   // number of handled keyboard buttons (# SDL_SCANCODE_COUNT)
 #define CORE_INPUT_BUTTONS_MOUSE        (8u)     // number of handled mouse buttons
 #define CORE_INPUT_BUTTONS_JOYSTICK     (32u)    // number of handled joystick buttons (# SDL_GAMEPAD_BUTTON_COUNT)
 #define CORE_INPUT_AXIS                 (8u)     // number of handled joystick axis
@@ -43,10 +43,12 @@
 #define CORE_INPUT_TYPES                (4u)     // number of different status types
 
 #if defined(_CORE_MOBILE_)
-    #define CORE_INPUT_FINGERS          (5u)     // maximum number of simultaneous fingers
+    #define CORE_INPUT_FINGERS          (8u)     // maximum number of simultaneous fingers
 #else
     #define CORE_INPUT_FINGERS          (1u)
 #endif
+
+STATIC_ASSERT(coreMath::IsAligned(CORE_INPUT_BUTTONS_KEYBOARD, 16u) && coreMath::IsAligned(CORE_INPUT_BUTTONS_MOUSE, 8u) && coreMath::IsAligned(CORE_INPUT_BUTTONS_JOYSTICK, 8u))
 
 #define CORE_INPUT_INVALID_KEYBOARD     (CORE_INPUT_KEY(UNKNOWN))
 #define CORE_INPUT_INVALID_MOUSE        (0xFFu)

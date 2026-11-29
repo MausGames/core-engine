@@ -183,7 +183,7 @@ static float g_mode7_rgba_midpoints[32][2];
 //static uint8_t g_mode6_reduced_quant[2048][2];
 
 // Initialize the lookup table used for optimal single color compression in mode 1/7. Must be called before encoding.
-bool bc7enc_compress_block_init()
+static bool bc7enc_compress_block_init()
 {
     // Mode 7 endpoint midpoints
     for (uint32_t p = 0; p < 2; p++)
@@ -1951,7 +1951,7 @@ struct bc7_optimization_results
     uint32_t m_index_selector;
 };
 
-void encode_bc7_block(void* __restrict pBlock, const bc7_optimization_results* __restrict pResults)
+static void encode_bc7_block(void* __restrict pBlock, const bc7_optimization_results* __restrict pResults)
 {
     ASSERT(pResults->m_index_selector <= 1);
     ASSERT(pResults->m_rotation <= 3);
