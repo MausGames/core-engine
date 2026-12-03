@@ -198,6 +198,12 @@ void coreShader::__LoadGlobalCode()
         s_asGlobalCode[1].append("#define _CORE_DEBUG_ (1) \n");
     }
 
+    // add mobile environment flag
+    if(coreData::DetectMobile())
+    {
+        s_asGlobalCode[1].append("#define _CORE_MOBILE_ (1) \n");
+    }
+
 #if defined(_CORE_EMSCRIPTEN_)
 
     // add WebGL environment flag (as certain features and extensions behave differently)

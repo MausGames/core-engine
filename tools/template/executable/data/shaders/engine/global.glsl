@@ -13,6 +13,7 @@
 // #define _CORE_OPTION_*_          (1)   // multiple preprocessor options
 // #define _CORE_QUALITY_           (#)   // quality level
 // #define _CORE_DEBUG_             (1)   // debug environment
+// #define _CORE_MOBILE_            (1)   // mobile environment (GLES or WebGL)
 // #define _CORE_WEBGL_             (1)   // WebGL environment
 // #define _CORE_ANGLE_             (1)   // ANGLE environment
 // #define _CORE_GPU_*_             (1)   // GPU vendor (AMD, NVIDIA, ...)
@@ -122,7 +123,11 @@
         #define highp mediump   // in all shaders
     #endif
     #if defined(_CORE_FRAGMENT_SHADER_)
-        precision highp float;
+        #if defined(_CORE_MOBILE_)
+            precision mediump float;
+        #else
+            precision highp float;
+        #endif
     #endif
 #else
     #define highp
