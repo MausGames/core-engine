@@ -237,7 +237,7 @@ template <typename F, typename G, typename H> void coreBatchList::CreateCustom(c
             coreVertexBuffer& oBuffer = (*m_paCustomBuffer)[i];
 
             // bind vertex array object
-            glBindVertexArray(m_aiVertexArray[i]);
+            coreModel::BindVertexArray(m_aiVertexArray[i]);
 
             // create custom attribute buffer
             oBuffer.Create(m_iNumInstances, m_iCustomSize, NULL, CORE_DATABUFFER_STORAGE_DYNAMIC_PERSISTENT);
@@ -246,9 +246,6 @@ template <typename F, typename G, typename H> void coreBatchList::CreateCustom(c
             // set vertex data (custom only)
             oBuffer.Activate(1u);
         }
-
-        // disable current model object (to fully enable the next model)
-        coreModel::Disable(false);
     }
 }
 

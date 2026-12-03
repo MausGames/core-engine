@@ -521,7 +521,7 @@ coreVertexBuffer* coreModel::CreateVertexBuffer(const coreUint32 iNumVertices, c
     // create vertex buffer
     m_aVertexBuffer.emplace_back().Create(iNumVertices, iVertexSize, pVertexData, eStorageType);
 
-    // disable current model object (to fully enable the next model)
+    // disable current model object
     coreModel::Disable(false);
 
     return &m_aVertexBuffer.back();
@@ -548,10 +548,22 @@ coreDataBuffer* coreModel::CreateIndexBuffer(const coreUint32 iNumIndices, const
     }
 
     // disable current model object (to unbind current VAO)
-    coreModel::Disable(true);
+    if(Core::System->InMainThread()) coreModel::Disable(true);
 
     // create index buffer
     m_IndexBuffer.Create(GL_ELEMENT_ARRAY_BUFFER, iNumIndices*iIndexSize, pIndexData, eStorageType);
 
     return &m_IndexBuffer;
+}
+
+
+// ****************************************************************
+/* bind vertex array object from outside */
+void coreModel::BindVertexArray(const GLuint iIdentifier)
+{
+    // reset current model object
+    s_pCurrent = NULL;
+
+    // bind vertex array object
+    glBindVertexArray(iIdentifier);
 }

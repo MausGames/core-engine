@@ -511,7 +511,7 @@ void coreBatchList::__Reset(const coreResourceReset eInit)
             FOR_EACH(it, *m_paInstanceBuffer)
             {
                 // bind vertex array object
-                glBindVertexArray(m_aiVertexArray.current());
+                coreModel::BindVertexArray(m_aiVertexArray.current());
                 m_aiVertexArray.next();
 
                 if(CORE_GL_SUPPORT(ARB_half_float_vertex))
@@ -551,9 +551,6 @@ void coreBatchList::__Reset(const coreResourceReset eInit)
                     oBuffer.Activate(1u);
                 }
             }
-
-            // disable current model object (to fully enable the next model)
-            coreModel::Disable(false);
 
             // invoke vertex array and buffer update
             m_iFilled = 0u;
@@ -704,11 +701,8 @@ void coreBatchList::__RenderDefault(const coreProgramPtr& pProgramInstanced, con
             REMOVE_FLAG(m_eUpdate, CORE_BATCHLIST_UPDATE_INSTANCE)
         }
 
-        // disable current model object (because of direct VAO use)
-        coreModel::Disable(false);
-
         // bind vertex array object
-        glBindVertexArray(m_aiVertexArray.current());
+        coreModel::BindVertexArray(m_aiVertexArray.current());
 
         // activate missing geometry data
         if(!HAS_BIT(m_iFilled, m_aiVertexArray.index()))

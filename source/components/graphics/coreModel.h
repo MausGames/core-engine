@@ -145,6 +145,9 @@ public:
     inline const GLenum&      GetPrimitiveType    ()const                       {return m_iPrimitiveType;}
     inline const GLenum&      GetIndexType        ()const                       {return m_iIndexType;}
 
+    /* bind vertex array object from outside */
+    static void BindVertexArray(const GLuint iIdentifier);
+
     /* get currently active model object */
     static inline coreModel* GetCurrent() {return s_pCurrent;}
 };

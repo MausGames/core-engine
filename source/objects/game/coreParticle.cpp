@@ -173,11 +173,8 @@ void coreParticleSystem::Render()
             m_bUpdate = false;
         }
 
-        // disable current model object (because of direct VAO use)
-        coreModel::Disable(false);
-
         // draw the model instanced
-        glBindVertexArray(m_aiVertexArray.current());
+        coreModel::BindVertexArray(m_aiVertexArray.current());
         Core::Manager::Object->GetLowQuad()->DrawArraysInstanced(m_apRenderList.size());
 
         // update debug counters
@@ -436,7 +433,7 @@ void coreParticleSystem::__Reset(const coreResourceReset eInit)
             FOR_EACH(it, m_aInstanceBuffer)
             {
                 // bind vertex array object
-                glBindVertexArray(m_aiVertexArray.current());
+                coreModel::BindVertexArray(m_aiVertexArray.current());
                 m_aiVertexArray.next();
 
                 if(CORE_GL_SUPPORT(ARB_half_float_vertex))
@@ -460,9 +457,6 @@ void coreParticleSystem::__Reset(const coreResourceReset eInit)
                 Core::Manager::Object->GetLowQuad()->GetVertexBuffer(0u)->Activate(0u);
                 it->Activate(1u);
             }
-
-            // disable current model object (to fully enable the next model)
-            coreModel::Disable(false);
 
             // invoke buffer update
             m_bUpdate = true;

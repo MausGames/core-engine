@@ -217,11 +217,8 @@ void coreRichText::Render()
                     oPass.aInstanceBuffer.current().Unmap();
                 }
 
-                // disable current model object (because of direct VAO use)
-                coreModel::Disable(false);
-
                 // draw the model instanced
-                glBindVertexArray(oPass.aiVertexArray.current());
+                coreModel::BindVertexArray(oPass.aiVertexArray.current());
                 Core::Manager::Object->GetLowQuad()->DrawArraysInstanced(oPass.iNumEnabled);
 
                 // update debug counters
