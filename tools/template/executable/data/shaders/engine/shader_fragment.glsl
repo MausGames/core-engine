@@ -16,23 +16,23 @@
         // shader input
         in b_Varying
         {
-            flat   vec4 v_v4VarColor;
-            smooth vec2 v_av2TexCoord[CORE_NUM_TEXTURES_2D];
-            smooth vec4 v_av4LightPos[CORE_NUM_LIGHTS];
-            smooth vec4 v_av4LightDir[CORE_NUM_LIGHTS];
-            smooth vec3 v_v3TangentPos;
-            smooth vec3 v_v3TangentCam;
+            flat   mediump vec4 v_v4VarColor;
+            smooth mediump vec2 v_av2TexCoord[CORE_NUM_TEXTURES_2D];
+            smooth highp   vec4 v_av4LightPos[CORE_NUM_LIGHTS];
+            smooth mediump vec4 v_av4LightDir[CORE_NUM_LIGHTS];
+            smooth highp   vec3 v_v3TangentPos;
+            smooth highp   vec3 v_v3TangentCam;
         };
 
     #else
 
         // shader input
-        flat   varying vec4 v_v4VarColor;
-        smooth varying vec2 v_av2TexCoord[CORE_NUM_TEXTURES_2D];
-        smooth varying vec4 v_av4LightPos[CORE_NUM_LIGHTS];
-        smooth varying vec4 v_av4LightDir[CORE_NUM_LIGHTS];
-        smooth varying vec3 v_v3TangentPos;
-        smooth varying vec3 v_v3TangentCam;
+        flat   varying mediump vec4 v_v4VarColor;
+        smooth varying mediump vec2 v_av2TexCoord[CORE_NUM_TEXTURES_2D];
+        smooth varying highp   vec4 v_av4LightPos[CORE_NUM_LIGHTS];
+        smooth varying mediump vec4 v_av4LightDir[CORE_NUM_LIGHTS];
+        smooth varying highp   vec3 v_v3TangentPos;
+        smooth varying highp   vec3 v_v3TangentCam;
 
     #endif
 
