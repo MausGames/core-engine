@@ -99,7 +99,7 @@ coreStatus coreModel::Load(coreFile* pFile)
     // save properties
     m_iNumVertices = oImport.aVertexData.size();
     m_iNumIndices  = oImport.aiIndexData.size();
-    ASSERT((m_iNumVertices > 0u) && (m_iNumVertices <= 0xFFFFu) && m_iNumIndices)
+    ASSERT((m_iNumVertices > 0u) && (m_iNumVertices <= 0xFFFFu) && (m_iNumIndices > 0u) && coreMath::IsAligned(m_iNumIndices, 3u))
 
     // prepare index-map (for deferred remapping)
     coreUint16* piIndexMap = TEMP_NEW(coreUint16, m_iNumVertices);
@@ -320,8 +320,26 @@ coreStatus coreModel::Load(coreFile* pFile)
             TEMP_DELETE(pPackedData)
         }
 
-        // create index buffer
-        this->CreateIndexBuffer(m_iNumIndices, sizeof(coreUint16), piOptimizedData, CORE_DATABUFFER_STORAGE_STATIC);
+        if(coreData::DetectMobile() && (m_iNumVertices <= 256u))
+        {
+            // reduce default index size
+            coreUint8* piSmallData = TEMP_NEW(coreUint8, m_iNumIndices);
+            for(coreUintW i = 0u, ie = m_iNumIndices; i < ie; ++i)
+            {
+                // convert all indices
+                ASSERT(piOptimizedData[i] < 256u)
+                piSmallData[i] = coreUint8(piOptimizedData[i]);
+            }
+
+            // create small index buffer
+            this->CreateIndexBuffer(m_iNumIndices, sizeof(coreUint8), piSmallData, CORE_DATABUFFER_STORAGE_STATIC);
+            TEMP_DELETE(piSmallData)
+        }
+        else
+        {
+            // create index buffer
+            this->CreateIndexBuffer(m_iNumIndices, sizeof(coreUint16), piOptimizedData, CORE_DATABUFFER_STORAGE_STATIC);
+        }
 
         if(Core::Debug->IsEnabled() && !m_sName.empty())
         {
