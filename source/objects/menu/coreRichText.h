@@ -72,7 +72,7 @@ public:
     };
 
     /* internal types */
-    using coreAnimate = coreAnim (*) (const coreCharacter&, void*);
+    using coreAnimate = coreAnim (*) (const coreRichText&, const coreCharacter&, void*);
 
 
 private:
@@ -156,7 +156,7 @@ public:
     void RegenerateTexture(const coreHashString& sStyleName);
 
     /* override character animation function */
-    template <typename F> inline void SetAnimateFunc(void* pAnimateData, F&& nAnimateFunc) {m_pAnimateData = pAnimateData; m_nAnimateFunc = std::forward<F>(nAnimateFunc);}   // [](const coreRichText::coreCharacter& oCharacter, void* pData) -> coreRichText::coreAnim
+    template <typename F> inline void SetAnimateFunc(void* pAnimateData, F&& nAnimateFunc) {m_pAnimateData = pAnimateData; m_nAnimateFunc = std::forward<F>(nAnimateFunc);}   // [](const coreRichText& oRichText, const coreRichText::coreCharacter& oCharacter, void* pData) -> coreRichText::coreAnim
 
     /* set object properties */
     coreBool    SetText        (const coreChar*       pcText);

@@ -11,12 +11,11 @@
 #define _CORE_GUARD_SYSTEM_H_
 
 // TODO 5: some drivers may "merge" displays
-// TODO 3: there should be no borderless window mode, only borderless fullscreen mode with adjusted resolution
+// TODO 3: there should be no borderless window mode, only borderless fullscreen mode with adjusted resolution (use blit-upscaling?)
 // TODO 5: <old comment style>
 // TODO 5: save last window position (does not work on Wayland)
 // TODO 2: as of now, setting window position does not work on Wayland and returns false + SDL_GetError (in Wayland_SetWindowPosition)
 // TODO 3: allow marking labels and rich-texts as not being affected by global scale (certain texts should stay as they are, like the title)
-// TODO 3: setting SDL_SetWindowFullscreen to true on Gamescope will prevent resolution changes (after max res?) until the window is recreated
 // TODO 2: Wayland returns something else on SDL_GetWindowSize (fix) as would be expected based on vWorkAreaRes, so g_vGameResolution in Eigengrau is not correct on a Reset
 // TODO 2: SDL_GetDisplayUsableBounds on XWayland with non-100% content scale returns complete useless values (on both taskbar and non-taskbar displays) (way too low without any scale relationship, sometimes only one axis, sometimes both)
 // TODO 3: handle SDL_EVENT_DISPLAY_MOVED (iDisplayID ?), SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED (vDesktopRes + fDesktopRate), SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED (fPixelDensity ?), SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED (vWorkAreaRes), SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED (?)

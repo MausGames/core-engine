@@ -25,6 +25,7 @@
 // TODO 3: posix_fadvise(iFileFrom, 0, iLen, POSIX_FADV_SEQUENTIAL);
 // TODO 3: use MemAvailable from proc/meminfo to remove cache memory
 // TODO 3: give own heap to ICU (u_setMemoryFunctions)
+// TODO 3: read and parse /proc/cpuinfo only once
 
 
 // ****************************************************************

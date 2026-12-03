@@ -248,6 +248,11 @@ CoreSystem::CoreSystem()noexcept
     if(DEFINED(_CORE_SWITCH_))     m_vResolution = oTarget.vWorkAreaRes;
     this->SetWindowResolution(m_vResolution);
 
+    // sanitize refresh rate
+    if(DEFINED(_CORE_EMSCRIPTEN_)) m_fRefreshRate = 0.0f;
+    if(DEFINED(_CORE_SWITCH_))     m_fRefreshRate = 0.0f;
+    m_fRefreshRate = MAX0(m_fRefreshRate);
+
     // sanitize fullscreen mode
     if(coreData::DetectGamescope()) m_eMode = CORE_SYSTEM_MODE_WINDOWED;
     if(DEFINED(_CORE_EMSCRIPTEN_))  m_eMode = CORE_SYSTEM_MODE_WINDOWED;
@@ -633,6 +638,8 @@ void CoreSystem::SetWindowAll(const coreUint8 iDisplayIndex, const coreVector2 v
 
     if(m_eMode != eMode)
     {
+        ASSERT(!coreData::DetectGamescope())
+
         // change the fullscreen mode
         m_eMode = eMode;
         Core::Config->SetInt(CORE_CONFIG_SYSTEM_FULLSCREEN, m_eMode);
@@ -643,9 +650,12 @@ void CoreSystem::SetWindowAll(const coreUint8 iDisplayIndex, const coreVector2 v
         SDL_SetWindowResizable(m_pWindow, (m_eMode == CORE_SYSTEM_MODE_WINDOWED));
     }
 
-    // change the refresh rate
-    m_fRefreshRate = fRefreshRate;
-    Core::Config->SetFloat(CORE_CONFIG_SYSTEM_REFRESHRATE, m_fRefreshRate);
+    if(m_fRefreshRate != fRefreshRate)
+    {
+        // change the refresh rate
+        m_fRefreshRate = MAX0(fRefreshRate);
+        Core::Config->SetFloat(CORE_CONFIG_SYSTEM_REFRESHRATE, m_fRefreshRate);
+    }
 
     // change the resolution
     this->SetWindowResolution(vResolution);

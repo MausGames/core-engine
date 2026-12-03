@@ -10,7 +10,7 @@
 #ifndef _CORE_GUARD_LOCK_H_
 #define _CORE_GUARD_LOCK_H_
 
-// TODO 3: get rid of the mutable mutexes (due to IsLocked)
+// TODO 4: get rid of the mutable mutexes (due to IsLocked)
 
 
 // ****************************************************************

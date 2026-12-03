@@ -14,10 +14,11 @@
 // TODO 5: check for multi-viewport-rendering
 // TODO 2: certain formats, format-combinations, as texture or rendertarget or with multisampling, may not be supported (GL_FRAMEBUFFER_UNSUPPORTED), implement transparent fallback
 // TODO 3: implement multiple color attachment blitting
-// TODO 3: change R and RG targets to RGB if not supported ? also change some other targets if not supported
+// TODO 3: change R and RG targets to RGB if not supported ? also change some other targets if not supported (similar to EXT_packed_depth_stencil)
 // TODO 5: <old comment style>
 // TODO 4: do I still need the name parameter ?
 // TODO 3: Mozilla Developer Network says certain RGB formats (like RGB8) should be changed to RGBA in WebGL for performance reasons
+// TODO 3: on mobile, use GL_EXT_multisampled_render_to_texture instead of blitting (apparently uses only 1/8 bandwidth with 4x MSAA)
 
 // NOTE: superior objects have to handle resource-resets, to handle resolution-depending properties
 

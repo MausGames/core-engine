@@ -11,7 +11,7 @@
 
 // ****************************************************************
 /* default character animation function */
-static coreRichText::coreAnim DefaultAnimateFunc(const coreRichText::coreCharacter& oCharacter, void* pData)
+static coreRichText::coreAnim DefaultAnimateFunc(const coreRichText& oRichText, const coreRichText::coreCharacter& oCharacter, void* pData)
 {
     coreRichText::coreAnim oAnim;
 
@@ -153,7 +153,7 @@ void coreRichText::Render()
                             if(oCharacter.iOrder >= m_iMaxOrder) break;
 
                             // animate character
-                            const coreAnim      oAnim     = m_nAnimateFunc(oCharacter, m_pAnimateData);
+                            const coreAnim      oAnim     = m_nAnimateFunc(*this, oCharacter, m_pAnimateData);
                             const coreMatrix3x2 mCharData = nCharDataFunc (oCharacter, oAnim, oPass);
 
                             // compress data
@@ -189,7 +189,7 @@ void coreRichText::Render()
                             if(oCharacter.iOrder >= m_iMaxOrder) break;
 
                             // animate character
-                            const coreAnim      oAnim     = m_nAnimateFunc(oCharacter, m_pAnimateData);
+                            const coreAnim      oAnim     = m_nAnimateFunc(*this, oCharacter, m_pAnimateData);
                             const coreMatrix3x2 mCharData = nCharDataFunc (oCharacter, oAnim, oPass);
 
                             // compress data
@@ -242,7 +242,7 @@ void coreRichText::Render()
                     if(oCharacter.iOrder >= m_iMaxOrder) break;
 
                     // animate character
-                    const coreAnim      oAnim     = m_nAnimateFunc(oCharacter, m_pAnimateData);
+                    const coreAnim      oAnim     = m_nAnimateFunc(*this, oCharacter, m_pAnimateData);
                     const coreMatrix3x2 mCharData = nCharDataFunc (oCharacter, oAnim, oPass);
 
                     // prepare data
@@ -943,7 +943,7 @@ void coreRichText::__InitPass(corePass* OUTPUT pPass)
         FOR_EACH(it, pPass->aInstanceBuffer)
         {
             // bind vertex array object
-            glBindVertexArray(pPass->aiVertexArray.current());
+            coreModel::BindVertexArray(pPass->aiVertexArray.current());
             pPass->aiVertexArray.next();
 
             if(CORE_GL_SUPPORT(ARB_half_float_vertex))
@@ -971,9 +971,6 @@ void coreRichText::__InitPass(corePass* OUTPUT pPass)
             Core::Manager::Object->GetLowQuad()->GetVertexBuffer(0u)->Activate(0u);
             it->Activate(1u);
         }
-
-        // disable current model object (to fully enable the next model)
-        coreModel::Disable(false);
 
         // invoke buffer update
         ADD_FLAG(m_eRefresh, CORE_RICHTEXT_REFRESH_BUFFER)

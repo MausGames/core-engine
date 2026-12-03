@@ -16,6 +16,7 @@
 // TODO 5: <old comment style>
 // TODO 3: separate compression checks between ARB_vertex_type_2_10_10_10_rev and ARB_half_float_vertex
 // TODO 3: share one vertex and index buffer among multiple models (may require staging buffer) (buffer references) (manual definition, which models should share)
+// TODO 3: reorganize vertex data into position+other (2 streams) to reduce cache pollution of culled vertices, but do I always need normal and tangent data ?
 
 
 // ****************************************************************
