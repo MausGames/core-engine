@@ -112,6 +112,7 @@ struct corePlatformPresence final
     coreMapStrFull<coreString> asValue;        // rich presence values
     coreString                 sDefaultText;   // rich presence text (default)
     coreString                 sSteamText;     // rich presence text (Steam)
+    coreString                 sEpicText;      // rich presence text (Epic)
     coreBool                   bDirty;         // current modification status
 };
 
@@ -220,7 +221,7 @@ public:
     /* handle presence */
     void SetGameState(const corePlatformState eState);
     void SetRichValue(const coreHashString& sKey, const coreChar* pcValue);
-    void SetRichText (const coreChar* pcDefaultText, const coreChar* pcSteamText);
+    void SetRichText (const coreChar* pcDefaultText, const coreChar* pcSteamText, const coreChar* pcEpicText);
     void MarkEvent   (const coreChar* pcIcon, const coreChar* pcTitle);
 
     /* handle connection state */

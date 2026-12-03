@@ -92,6 +92,8 @@ __EPIC_DEFINE_FUNCTION(EOS_PresenceModification_Release)
 __EPIC_DEFINE_FUNCTION(EOS_PresenceModification_SetData)
 __EPIC_DEFINE_FUNCTION(EOS_PresenceModification_SetRawRichText)
 __EPIC_DEFINE_FUNCTION(EOS_PresenceModification_SetStatus)
+__EPIC_DEFINE_FUNCTION(EOS_PresenceModification_SetTemplateData)
+__EPIC_DEFINE_FUNCTION(EOS_PresenceModification_SetTemplateId)
 __EPIC_DEFINE_FUNCTION(EOS_Shutdown)
 __EPIC_DEFINE_FUNCTION(EOS_Stats_IngestStat)
 __EPIC_DEFINE_FUNCTION(EOS_UI_AddNotifyDisplaySettingsUpdated)
@@ -140,6 +142,8 @@ static coreBool InitEpicLibrary()
         __EPIC_LOAD_FUNCTION(EOS_PresenceModification_SetData,         8)
         __EPIC_LOAD_FUNCTION(EOS_PresenceModification_SetRawRichText,  8)
         __EPIC_LOAD_FUNCTION(EOS_PresenceModification_SetStatus,       8)
+        __EPIC_LOAD_FUNCTION(EOS_PresenceModification_SetTemplateData, 8)
+        __EPIC_LOAD_FUNCTION(EOS_PresenceModification_SetTemplateId,   8)
         __EPIC_LOAD_FUNCTION(EOS_Shutdown,                             0)
         __EPIC_LOAD_FUNCTION(EOS_Stats_IngestStat,                     16)
         __EPIC_LOAD_FUNCTION(EOS_UI_AddNotifyDisplaySettingsUpdated,   16)
@@ -534,13 +538,28 @@ inline coreBool coreBackendEpic::SetRichPresence(const corePlatformPresence& oPr
         EOS_HPresenceModification pHandle;
         if(nEOS_Presence_CreatePresenceModification(m_pPresence, &oModificationOptions, &pHandle) == EOS_EResult::EOS_Success)
         {
-            // set text options
-            EOS_PresenceModification_SetRawRichTextOptions oTextOptions = {};
-            oTextOptions.ApiVersion = EOS_PRESENCEMODIFICATION_SETRAWRICHTEXT_API_LATEST;
-            oTextOptions.RichText   = oPresence.sDefaultText.c_str();
+            const coreBool bLocalized = (oPresence.sEpicText[0] == '#');
 
-            // add rich presence text
-            nEOS_PresenceModification_SetRawRichText(pHandle, &oTextOptions);
+            if(bLocalized)
+            {
+                // set template identifier options
+                EOS_PresenceModification_SetTemplateIdOptions oTemplateIdOptions = {};
+                oTemplateIdOptions.ApiVersion = EOS_PRESENCEMODIFICATION_SETTEMPLATEID_API_LATEST;
+                oTemplateIdOptions.TemplateId = oPresence.sEpicText.c_str() + 1u;
+
+                // add rich presence template identifier
+                nEOS_PresenceModification_SetTemplateId(pHandle, &oTemplateIdOptions);
+            }
+            else
+            {
+                // set raw text options
+                EOS_PresenceModification_SetRawRichTextOptions oTextOptions = {};
+                oTextOptions.ApiVersion = EOS_PRESENCEMODIFICATION_SETRAWRICHTEXT_API_LATEST;
+                oTextOptions.RichText   = oPresence.sDefaultText.c_str();
+
+                // add rich presence raw text
+                nEOS_PresenceModification_SetRawRichText(pHandle, &oTextOptions);
+            }
 
             // set status options
             EOS_PresenceModification_SetStatusOptions oStatusOptions = {};
@@ -562,6 +581,19 @@ inline coreBool coreBackendEpic::SetRichPresence(const corePlatformPresence& oPr
                     oRecord.ApiVersion = EOS_PRESENCE_DATARECORD_API_LATEST;
                     oRecord.Key        = oPresence.asValue.get_string(it);
                     oRecord.Value      = it->c_str();
+
+                    if(bLocalized)
+                    {
+                        // set template data options
+                        EOS_PresenceModification_SetTemplateDataOptions oTemplateDataOptions = {};
+                        oTemplateDataOptions.ApiVersion       = EOS_PRESENCEMODIFICATION_SETTEMPLATEDATA_API_LATEST;
+                        oTemplateDataOptions.Key              = oPresence.asValue.get_string(it);
+                        oTemplateDataOptions.Value.AsStringId = it->c_str();
+                        oTemplateDataOptions.ValueType        = EOS_EPresenceModificationTemplateType::EOS_PMT_STRING;
+
+                        // add rich presence template data
+                        nEOS_PresenceModification_SetTemplateData(pHandle, &oTemplateDataOptions);
+                    }
                 }
 
                 // set data options

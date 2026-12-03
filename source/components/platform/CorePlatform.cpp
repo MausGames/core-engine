@@ -251,14 +251,16 @@ void CorePlatform::SetRichValue(const coreHashString& sKey, const coreChar* pcVa
 
 // ****************************************************************
 /* set rich presence text */
-void CorePlatform::SetRichText(const coreChar* pcDefaultText, const coreChar* pcSteamText)
+void CorePlatform::SetRichText(const coreChar* pcDefaultText, const coreChar* pcSteamText, const coreChar* pcEpicText)
 {
     if(!coreStrCmp(m_Presence.sDefaultText.c_str(), pcDefaultText) &&
-       !coreStrCmp(m_Presence.sSteamText  .c_str(), pcSteamText)) return;
+       !coreStrCmp(m_Presence.sSteamText  .c_str(), pcSteamText)   &&
+       !coreStrCmp(m_Presence.sEpicText   .c_str(), pcEpicText)) return;
 
     // update rich presence
     m_Presence.sDefaultText = pcDefaultText;
     m_Presence.sSteamText   = pcSteamText;
+    m_Presence.sEpicText    = pcEpicText;
     m_Presence.bDirty       = true;
 }
 
