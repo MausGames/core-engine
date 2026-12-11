@@ -111,6 +111,9 @@
 #define BLENDH3 coreMath::BlendHermite3
 #define BLENDH5 coreMath::BlendHermite5
 #define SIN01   coreMath::Sin01
+#define SIN01R  coreMath::Sin01Rev
+#define COS01   coreMath::Cos01
+#define COS01R  coreMath::Cos01Rev
 
 
 template <typename T> concept coreFloatingPoint = std::floating_point<T> || (std::is_class_v<T> && std::is_convertible_v<T, coreFloat>);
@@ -216,7 +219,10 @@ public:
     template <coreFloatingPoint T> static constexpr T BlendBreakRev(const T x) {return LERPBR(T(0), T(1), x);}
     template <coreFloatingPoint T> static constexpr T BlendHermite3(const T x) {return LERPH3(T(0), T(1), x);}
     template <coreFloatingPoint T> static constexpr T BlendHermite5(const T x) {return LERPH5(T(0), T(1), x);}
-    template <coreFloatingPoint T> static inline    T Sin01        (const T x) {return T(0.5) + T(0.5) * SIN(x);}
+    template <coreFloatingPoint T> static inline    T Sin01        (const T x) {return T(0.5) + T(0.5) * SIN(x);}   // 0.5 | 1   | 0.5 | 0
+    template <coreFloatingPoint T> static inline    T Sin01Rev     (const T x) {return T(0.5) - T(0.5) * SIN(x);}   // 0.5 | 0   | 0.5 | 1
+    template <coreFloatingPoint T> static inline    T Cos01        (const T x) {return T(0.5) + T(0.5) * COS(x);}   // 1   | 0.5 | 0   | 0.5
+    template <coreFloatingPoint T> static inline    T Cos01Rev     (const T x) {return T(0.5) - T(0.5) * COS(x);}   // 0   | 0.5 | 1   | 0.5
 
     /* easing operations */
     template <coreFloatingPoint T> static inline    T EaseSinIn       (const T x)                                                      {return T(1) - COS(x * (T(PI_D) * T(0.5)));}
