@@ -30,6 +30,7 @@ extern coreBool GLEW_CORE_gl2_compatibility;   // handle deprecated OpenGL featu
 #define GLEW_ANGLE_provoking_vertex          false
 #define GLEW_ANGLE_texture_usage             false
 #define GLEW_EXT_draw_buffers                true
+#define GLEW_EXT_shadow_samplers             true
 #define GLEW_EXT_texture_norm16              true
 #define GLEW_EXT_texture_type_2_10_10_10_rev true
 

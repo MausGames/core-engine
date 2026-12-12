@@ -10,8 +10,6 @@
 #ifndef _CORE_GUARD_TEXTURE_H_
 #define _CORE_GUARD_TEXTURE_H_
 
-// TODO 3: implement sampler objects
-// TODO 3: implement light unbind (like in model and program)
 // TODO 3: load, check proper use of PBO, maybe implement static buffer(s!) -> PBO seems to work, but not with automatic mipmap generation (stalls there)
 // TODO 3: improve mipmap filtering quality (replace box filter with better filter (e.g. gaussian, lanczos), check for border (repeat or clamp depending on sampling), consider overflow) (what about stb_image_resize.h ? in a (real) test the library took 3-20 times as long)
 // TODO 3: implement specialized mipmap generation for normal maps
@@ -84,7 +82,8 @@ enum coreTextureMode : coreUint8
     CORE_TEXTURE_MODE_FILTER        = 0x04u,   // perform anisotropic filtering and mipmapping
     CORE_TEXTURE_MODE_NEAREST       = 0x08u,   // perform nearest texture sampling (instead of linear)
     CORE_TEXTURE_MODE_REPEAT        = 0x10u,   // perform repeating texture sampling (for coordinates outside 0.0 and 1.0)
-    CORE_TEXTURE_MODE_TARGET        = 0x20u    // use texture as render target
+    CORE_TEXTURE_MODE_SHADOW        = 0x20u,   // use texture with depth value comparison (shadow sampling)
+    CORE_TEXTURE_MODE_TARGET        = 0x40u    // use texture as render target
 };
 ENABLE_BITWISE(coreTextureMode)
 
@@ -122,21 +121,26 @@ struct coreTextureSpec final
 class coreTexture final : public coreResource
 {
 private:
-    GLuint m_iIdentifier;                                // texture identifier
+    GLuint m_iIdentifier;                                    // texture identifier
+    GLuint m_iSampler;                                       // sampler identifier
 
-    coreVector2 m_vResolution;                           // resolution of the base level
-    coreUint8   m_iLevels;                               // number of texture levels
-    coreUint8   m_iCompressed;                           // compression status (0 = no compression | 1 = fast | 2 = high quality)
+    coreVector2 m_vResolution;                               // resolution of the base level
+    coreUint8   m_iLevels;                                   // number of texture levels
+    coreUint8   m_iCompressed;                               // compression status (0 = no compression | 1 = fast | 2 = high quality)
 
-    coreTextureSpec m_Spec;                              // texture specification (format)
-    coreTextureMode m_eMode;                             // texture mode
+    coreTextureSpec m_Spec;                                  // texture specification (format)
+    coreTextureMode m_eMode;                                 // texture mode
 
-    coreTextureLoad m_eLoad;                             // resource load configuration
+    coreTextureLoad m_eLoad;                                 // resource load configuration
 
-    coreSync m_Sync;                                     // sync object for asynchronous texture loading
+    coreSync m_Sync;                                         // sync object for asynchronous texture loading
 
-    static coreUintW    s_iActiveUnit;                   // active texture unit
-    static coreTexture* s_apBound[CORE_TEXTURE_UNITS];   // texture objects currently associated with texture units
+    static coreUintW s_iActiveUnit;                          // active texture unit
+    static GLuint    s_aiBoundTexture[CORE_TEXTURE_UNITS];   // texture objects currently associated with texture units
+    static GLuint    s_aiBoundSampler[CORE_TEXTURE_UNITS];   // sampler objects currently associated with texture units
+
+    static coreMap<coreUint64, GLuint> s_aiSamplerMap;       // global dynamic sampler map
+    static coreLock                    s_SamplerLock;        // lock to prevent concurrent map access
 
 
 public:
@@ -164,14 +168,11 @@ public:
     coreStatus CopyImage(coreTexture* OUTPUT pDestination, const coreUint8 iSrcLevel, const coreUint32 iSrcX, const coreUint32 iSrcY, const coreUint8 iDstLevel, const coreUint32 iDstX, const coreUint32 iDstY, const coreUint32 iWidth, const coreUint32 iHeight)const;
     coreStatus CopyImage(coreTexture* OUTPUT pDestination)const;
 
-    /* configure shadow sampling */
-    void EnableShadowSampling();
-
     /* enable and disable the texture */
-    inline        void Enable    (const coreUintW iUnit) {coreTexture::__BindTexture(iUnit, this); ASSERT(m_iIdentifier)}
-    static inline void Disable   (const coreUintW iUnit) {coreTexture::__BindTexture(iUnit, NULL);}
-    static        void EnableAll (const coreResourcePtr<coreTexture>* ppTextureArray);
-    static        void DisableAll();
+    inline void Enable    (const coreUintW iUnit) {ASSERT(m_iIdentifier) coreTexture::__BindTexture(iUnit, this);}
+    static void Disable   (const coreUintW iUnit, const coreBool bFull);
+    static void EnableAll (const coreResourcePtr<coreTexture>* ppTextureArray);
+    static void DisableAll(const coreBool bFull);
 
     /* reset content of the texture */
     void       Clear     (const coreUint8 iLevel);
@@ -179,6 +180,7 @@ public:
 
     /* get object properties */
     inline const GLuint&          GetIdentifier()const {return m_iIdentifier;}
+    inline const GLuint&          GetSampler   ()const {return m_iSampler;}
     inline const coreVector2&     GetResolution()const {return m_vResolution;}
     inline const coreUint8&       GetLevels    ()const {return m_iLevels;}
     inline const coreUint8&       GetCompressed()const {return m_iCompressed;}
@@ -191,10 +193,13 @@ public:
     static void         CreateCompressedBC7(const coreUintW iInWidth, const coreUintW iInHeight, const coreUintW iComponents, const coreByte* pInput, coreByte* OUTPUT pOutput);
     static SDL_Surface* CreateReduction    (const coreUintW iComponents, const SDL_Surface* pInput, SDL_Surface* OUTPUT pOutput = NULL);
 
+    /* clear sampler objects */
+    static void ClearSamplers();
+
 
 private:
     /* bind texture to texture unit */
-    static void __BindTexture(const coreUintW iUnit, coreTexture* pTexture);
+    static void __BindTexture(const coreUintW iUnit, const coreTexture* pTexture);
 };
 
 

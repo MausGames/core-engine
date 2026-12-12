@@ -10,8 +10,11 @@
 #include <stb_dxt.h>
 #include <bc7enc.h>
 
-coreUintW    coreTexture::s_iActiveUnit                 = 0u;
-coreTexture* coreTexture::s_apBound[CORE_TEXTURE_UNITS] = {};
+coreUintW                   coreTexture::s_iActiveUnit                        = 0u;
+GLuint                      coreTexture::s_aiBoundTexture[CORE_TEXTURE_UNITS] = {};
+GLuint                      coreTexture::s_aiBoundSampler[CORE_TEXTURE_UNITS] = {};
+coreMap<coreUint64, GLuint> coreTexture::s_aiSamplerMap                       = {};
+coreLock                    coreTexture::s_SamplerLock                        = coreLock();
 
 
 // ****************************************************************
@@ -19,6 +22,7 @@ coreTexture* coreTexture::s_apBound[CORE_TEXTURE_UNITS] = {};
 coreTexture::coreTexture(const coreTextureLoad eLoad)noexcept
 : coreResource  ()
 , m_iIdentifier (0u)
+, m_iSampler    (0u)
 , m_vResolution (coreVector2(0.0f,0.0f))
 , m_iLevels     (0u)
 , m_iCompressed (0u)
@@ -111,7 +115,7 @@ coreStatus coreTexture::Unload()
     // disable still active texture bindings
     for(coreUintW i = CORE_TEXTURE_UNITS; i--; )
     {
-        if(s_apBound[i] == this) coreTexture::Disable(i);
+        if(s_aiBoundTexture[i] == m_iIdentifier) coreTexture::Disable(i, true);
     }
 
     // delete texture
@@ -123,6 +127,7 @@ coreStatus coreTexture::Unload()
 
     // reset properties
     m_iIdentifier = 0u;
+    m_iSampler    = 0u;
     m_vResolution = coreVector2(0.0f,0.0f);
     m_iLevels     = 0u;
     m_iCompressed = 0u;
@@ -141,11 +146,12 @@ void coreTexture::Create(const coreUint32 iWidth, const coreUint32 iHeight, cons
     ASSERT(iWidth && iHeight)
 
     // check for OpenGL extensions
-    const coreBool bFilterable  = !DEFINED(_CORE_GLES_) || ((oSpec.iFormat != GL_RED_INTEGER) && (oSpec.iFormat != GL_RG_INTEGER) && (oSpec.iFormat != GL_RGB_INTEGER) && (oSpec.iFormat != GL_RGBA_INTEGER) && (oSpec.iFormat != GL_DEPTH_COMPONENT) && (oSpec.iFormat != GL_DEPTH_STENCIL));
     const coreBool bAnisotropic = CORE_GL_SUPPORT(ARB_texture_filter_anisotropic)                && HAS_FLAG(eMode, CORE_TEXTURE_MODE_FILTER);
     const coreBool bMipMap      = CORE_GL_SUPPORT(EXT_framebuffer_object)                        && HAS_FLAG(eMode, CORE_TEXTURE_MODE_FILTER);
     const coreBool bMipMapOld   = CORE_GL_SUPPORT(CORE_gl2_compatibility) && !bMipMap            && HAS_FLAG(eMode, CORE_TEXTURE_MODE_FILTER);
+    const coreBool bShadow      = CORE_GL_SUPPORT(EXT_shadow_samplers)                           && HAS_FLAG(eMode, CORE_TEXTURE_MODE_SHADOW);
     const coreBool bTarget      = CORE_GL_SUPPORT(ANGLE_texture_usage)                           && HAS_FLAG(eMode, CORE_TEXTURE_MODE_TARGET);
+    const coreBool bFilterable  = (bShadow || ((oSpec.iFormat != GL_DEPTH_COMPONENT) && (oSpec.iFormat != GL_DEPTH_STENCIL))) && (oSpec.iFormat != GL_RED_INTEGER) && (oSpec.iFormat != GL_RG_INTEGER) && (oSpec.iFormat != GL_RGB_INTEGER) && (oSpec.iFormat != GL_RGBA_INTEGER) && (oSpec.iFormat != GL_STENCIL_INDEX);
     const coreBool bCompress    = Core::Config->GetBool(CORE_CONFIG_GRAPHICS_TEXTURECOMPRESSION) && HAS_FLAG(eMode, CORE_TEXTURE_MODE_COMPRESS);
     const coreBool bTrilinear   = Core::Config->GetBool(CORE_CONFIG_GRAPHICS_TEXTURETRILINEAR)   && bFilterable;
 
@@ -199,19 +205,58 @@ void coreTexture::Create(const coreUint32 iWidth, const coreUint32 iHeight, cons
     // generate texture
     coreGenTextures2D(1u, &m_iIdentifier);
     glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-    s_apBound[s_iActiveUnit] = NULL;
+    s_aiBoundTexture[s_iActiveUnit] = 0u;
 
-    // set sampling parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, iMagFilter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, iMinFilter);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S,     iWrapMode);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T,     iWrapMode);
+    if(CORE_GL_SUPPORT(ARB_sampler_objects))
+    {
+        const coreLocker oLocker(&s_SamplerLock);
+
+        // create sampler key
+        ASSERT((iMagFilter <= UINT16_MAX) && (iMinFilter <= UINT16_MAX) && (iWrapMode <= UINT16_MAX))
+        const coreUint64 iKey = (coreUint64(iMagFilter) << 48u) | (coreUint64(iMinFilter) << 32u) | (coreUint64(iWrapMode) << 16u) | (coreUint64(bAnisotropic) << 2u) | (coreUint64(bMipMap || bMipMapOld) << 1u) | (coreUint64(bShadow));
+
+        if(s_aiSamplerMap.count(iKey))
+        {
+            // take from sampler map
+            m_iSampler = s_aiSamplerMap.at(iKey);
+        }
+        else
+        {
+            // generate sampler object
+            glGenSamplers(1u, &m_iSampler);
+
+            // set shared sampling parameters (in sampler object)
+            glSamplerParameteri(m_iSampler, GL_TEXTURE_MAG_FILTER, iMagFilter);
+            glSamplerParameteri(m_iSampler, GL_TEXTURE_MIN_FILTER, iMinFilter);
+            glSamplerParameteri(m_iSampler, GL_TEXTURE_WRAP_S,     iWrapMode);
+            glSamplerParameteri(m_iSampler, GL_TEXTURE_WRAP_T,     iWrapMode);
+            if(bAnisotropic)          glSamplerParameterf(m_iSampler, GL_TEXTURE_MAX_ANISOTROPY, I_TO_F(CLAMP(Core::Config->GetInt(CORE_CONFIG_GRAPHICS_TEXTUREANISOTROPY), 1, Core::Graphics->GetMaxAnisotropy())));
+            if(bMipMap || bMipMapOld) glSamplerParameterf(m_iSampler, GL_TEXTURE_LOD_BIAS,       CORE_TEXTURE_LOD_BIAS);
+            if(bShadow)               glSamplerParameteri(m_iSampler, GL_TEXTURE_COMPARE_MODE,   GL_COMPARE_REF_TO_TEXTURE);
+            if(bShadow)               glSamplerParameteri(m_iSampler, GL_TEXTURE_COMPARE_FUNC,   GL_GEQUAL);
+
+            // add to sampler map
+            s_aiSamplerMap.emplace(iKey, m_iSampler);
+        }
+    }
+    else
+    {
+        // set shared sampling parameters (in texture object)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, iMagFilter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, iMinFilter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S,     iWrapMode);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T,     iWrapMode);
+        if(bAnisotropic)          glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, I_TO_F(CLAMP(Core::Config->GetInt(CORE_CONFIG_GRAPHICS_TEXTUREANISOTROPY), 1, Core::Graphics->GetMaxAnisotropy())));
+        if(bMipMap || bMipMapOld) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS,       CORE_TEXTURE_LOD_BIAS);
+        if(bShadow)               glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE,   GL_COMPARE_REF_TO_TEXTURE);
+        if(bShadow)               glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC,   GL_GEQUAL);
+    }
+
+    // set unique sampling parameters
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL,  m_iLevels - 1);
-    if(bAnisotropic)          glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, I_TO_F(CLAMP(Core::Config->GetInt(CORE_CONFIG_GRAPHICS_TEXTUREANISOTROPY), 1, Core::Graphics->GetMaxAnisotropy())));
-    if(bMipMap || bMipMapOld) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS,       CORE_TEXTURE_LOD_BIAS);
-    if(bMipMapOld)            glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP,        GL_TRUE);
-    if(bTarget)               glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_USAGE_ANGLE,    GL_FRAMEBUFFER_ATTACHMENT_ANGLE);   // before allocating backing storage
+    if(bMipMapOld) glTexParameteri(GL_TEXTURE_2D, GL_GENERATE_MIPMAP,     GL_TRUE);
+    if(bTarget)    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_USAGE_ANGLE, GL_FRAMEBUFFER_ATTACHMENT_ANGLE);   // before allocating backing storage
 
     if(CORE_GL_SUPPORT(ARB_texture_storage))
     {
@@ -265,7 +310,7 @@ void coreTexture::Modify(const coreUint32 iOffsetX, const coreUint32 iOffsetY, c
 
         // bind texture (simple)
         glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-        s_apBound[s_iActiveUnit] = NULL;
+        s_aiBoundTexture[s_iActiveUnit] = 0u;
 
         // calculate components and compressed size
         const coreUint32 iComponents = iDataSize / (iWidth * iHeight);
@@ -338,7 +383,7 @@ void coreTexture::Modify(const coreUint32 iOffsetX, const coreUint32 iOffsetY, c
         {
             // bind texture (simple)
             glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-            s_apBound[s_iActiveUnit] = NULL;
+            s_aiBoundTexture[s_iActiveUnit] = 0u;
 
             // update texture data
             glTexSubImage2D(GL_TEXTURE_2D, 0, iOffsetX, iOffsetY, iWidth, iHeight, m_Spec.iFormat, m_Spec.iType, pData);
@@ -455,19 +500,22 @@ coreStatus coreTexture::CopyImage(coreTexture* OUTPUT pDestination)const
 
 
 // ****************************************************************
-/* configure shadow sampling */
-void coreTexture::EnableShadowSampling()
+/* disable texture */
+void coreTexture::Disable(const coreUintW iUnit, const coreBool bFull)
 {
-    ASSERT(m_iIdentifier && ((m_Spec.iFormat == GL_DEPTH_COMPONENT) || (m_Spec.iFormat == GL_DEPTH_STENCIL)))
+    if(bFull)
+    {
+        // unbind texture from texture unit
+        coreTexture::__BindTexture(iUnit, NULL);
+    }
+    else
+    {
+        ASSERT(iUnit < CORE_TEXTURE_UNITS)
 
-    // bind texture
-    this->Enable(0u);
-
-    // enable depth value comparison (with sampler2DShadow)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_GEQUAL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,   GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,   (m_iLevels > 1u) ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+        // only clear bindings
+        s_aiBoundTexture[iUnit] = 0u;
+        s_aiBoundSampler[iUnit] = 0u;
+    }
 }
 
 
@@ -477,43 +525,62 @@ void coreTexture::EnableAll(const coreResourcePtr<coreTexture>* ppTextureArray)
 {
     if(CORE_GL_SUPPORT(ARB_multi_bind))
     {
-        GLuint aiIdentifier[CORE_TEXTURE_UNITS] = {};
+        GLuint aiTexture[CORE_TEXTURE_UNITS] = {};
+        GLuint aiSampler[CORE_TEXTURE_UNITS] = {};
 
-        coreInt8 iStart = -1;
-        coreInt8 iEnd   = -1;
+        coreInt8 iStart1 = -1, iStart2 = -1;
+        coreInt8 iEnd1   = -1, iEnd2   = -1;
 
         // loop through all textures
         for(coreUintW i = 0u; i < CORE_TEXTURE_UNITS; ++i)
         {
             if(ppTextureArray[i].IsUsable())
             {
-                coreTexture* pTexture = ppTextureArray[i].GetResource();
+                const coreTexture* pTexture = ppTextureArray[i].GetResource();
 
-                // insert texture identifier
-                aiIdentifier[i] = pTexture->GetIdentifier();
+                // insert identifiers
+                aiTexture[i] = pTexture->GetIdentifier();
+                aiSampler[i] = pTexture->GetSampler();
 
                 // check texture binding
-                if(s_apBound[i] == pTexture) continue;
-                s_apBound[i] = pTexture;
+                if(s_aiBoundTexture[i] != aiTexture[i])
+                {
+                    s_aiBoundTexture[i] = aiTexture[i];
 
-                // set range of texture units
-                if(iStart < 0) iStart = i;
-                iEnd = i;
+                    // set range of texture units (for textures)
+                    if(iStart1 < 0) iStart1 = i;
+                    iEnd1 = i;
 
-                // update debug counters
-                Core::Debug->CounterAdd(CORE_DEBUG_COUNTER_BINDS_TEXTURE, 1u);
+                    // update debug counters
+                    Core::Debug->CounterAdd(CORE_DEBUG_COUNTER_BINDS_TEXTURE, 1u);
+                }
+
+                // check sampler binding
+                if(s_aiBoundSampler[i] != aiSampler[i])
+                {
+                    s_aiBoundSampler[i] = aiSampler[i];
+
+                    // set range of texture units (for samplers)
+                    if(iStart2 < 0) iStart2 = i;
+                    iEnd2 = i;
+                }
             }
             else
             {
-                coreTexture* pTexture = s_apBound[i];
-
-                // keep current texture identifier
-                if(pTexture) aiIdentifier[i] = pTexture->GetIdentifier();
+                // keep current identifiers
+                aiTexture[i] = s_aiBoundTexture[i];
+                aiSampler[i] = s_aiBoundSampler[i];
             }
         }
 
-        // enable all at once
-        if(iStart >= 0) glBindTextures(iStart, iEnd - iStart + 1, aiIdentifier + iStart);
+        // enable all textures at once
+        if(iStart1 >= 0) glBindTextures(iStart1, iEnd1 - iStart1 + 1, aiTexture + iStart1);
+
+        if(CORE_GL_SUPPORT(ARB_sampler_objects))
+        {
+            // enable all samplers at once
+            if(iStart2 >= 0) glBindSamplers(iStart2, iEnd2 - iStart2 + 1, aiSampler + iStart2);
+        }
     }
     else
     {
@@ -528,21 +595,37 @@ void coreTexture::EnableAll(const coreResourcePtr<coreTexture>* ppTextureArray)
 
 // ****************************************************************
 /* disable all textures */
-void coreTexture::DisableAll()
+void coreTexture::DisableAll(const coreBool bFull)
 {
-    if(CORE_GL_SUPPORT(ARB_multi_bind))
+    if(bFull)
     {
-        // disable all at once
-        std::memset(s_apBound, 0, sizeof(s_apBound));
-        glBindTextures(0u, CORE_TEXTURE_UNITS, NULL);
+        if(CORE_GL_SUPPORT(ARB_multi_bind))
+        {
+            // disable all textures at once
+            std::memset(s_aiBoundTexture, 0, sizeof(s_aiBoundTexture));
+            glBindTextures(0u, CORE_TEXTURE_UNITS, NULL);
+
+            if(CORE_GL_SUPPORT(ARB_sampler_objects))
+            {
+                // disable all samplers at once
+                std::memset(s_aiBoundSampler, 0, sizeof(s_aiBoundSampler));
+                glBindSamplers(0u, CORE_TEXTURE_UNITS, NULL);
+            }
+        }
+        else
+        {
+            // disable all separately (end with first texture unit)
+            for(coreUintW i = CORE_TEXTURE_UNITS; i--; )
+            {
+                coreTexture::Disable(i, true);
+            }
+        }
     }
     else
     {
-        // disable all separately (end with first texture unit)
-        for(coreUintW i = CORE_TEXTURE_UNITS; i--; )
-        {
-            coreTexture::Disable(i);
-        }
+        // only clear bindings
+        std::memset(s_aiBoundTexture, 0, sizeof(s_aiBoundTexture));
+        std::memset(s_aiBoundSampler, 0, sizeof(s_aiBoundSampler));
     }
 }
 
@@ -767,41 +850,73 @@ SDL_Surface* coreTexture::CreateReduction(const coreUintW iComponents, const SDL
 
 
 // ****************************************************************
+/* clear sampler objects */
+void coreTexture::ClearSamplers()
+{
+    if(CORE_GL_SUPPORT(ARB_sampler_objects))
+    {
+        const coreLocker oLocker(&s_SamplerLock);
+
+        // delete all sampler objects
+        glDeleteSamplers(s_aiSamplerMap.size(), s_aiSamplerMap.get_valuelist().data());
+
+        // clear sampler map
+        s_aiSamplerMap.clear();
+    }
+}
+
+
+// ****************************************************************
 /* bind texture to texture unit */
-void coreTexture::__BindTexture(const coreUintW iUnit, coreTexture* pTexture)
+void coreTexture::__BindTexture(const coreUintW iUnit, const coreTexture* pTexture)
 {
     ASSERT(iUnit < CORE_TEXTURE_UNITS)
     ASSERT(iUnit < Core::Graphics->GetMaxTextures())
 
-    // check texture binding
-    if(s_apBound[iUnit] == pTexture) return;
-    s_apBound[iUnit] = pTexture;
+    // retrieve identifiers
+    const GLuint iTexture = pTexture ? pTexture->GetIdentifier() : 0u;
+    const GLuint iSampler = pTexture ? pTexture->GetSampler()    : 0u;
 
-    if(CORE_GL_SUPPORT(ARB_direct_state_access))
+    // check texture binding
+    if(s_aiBoundTexture[iUnit] != iTexture)
     {
-        // bind texture directly (new)
-        glBindTextureUnit(iUnit, pTexture ? pTexture->GetIdentifier() : 0u);
-    }
-    else if(CORE_GL_SUPPORT(EXT_direct_state_access))
-    {
-        // bind texture directly (old)
-        glBindMultiTextureEXT(GL_TEXTURE0 + iUnit, GL_TEXTURE_2D, pTexture ? pTexture->GetIdentifier() : 0u);
-    }
-    else
-    {
-        if(s_iActiveUnit != iUnit)
+        s_aiBoundTexture[iUnit] = iTexture;
+
+        if(CORE_GL_SUPPORT(ARB_direct_state_access))
         {
-            // activate texture unit
-            s_iActiveUnit = iUnit;
-            glActiveTexture(GL_TEXTURE0 + iUnit);
+            // bind texture directly (new)
+            glBindTextureUnit(iUnit, iTexture);
+        }
+        else if(CORE_GL_SUPPORT(EXT_direct_state_access))
+        {
+            // bind texture directly (old)
+            glBindMultiTextureEXT(GL_TEXTURE0 + iUnit, GL_TEXTURE_2D, iTexture);
+        }
+        else
+        {
+            if(s_iActiveUnit != iUnit)
+            {
+                // activate texture unit
+                s_iActiveUnit = iUnit;
+                glActiveTexture(GL_TEXTURE0 + iUnit);
+            }
+
+            // bind texture to current unit
+            glBindTexture(GL_TEXTURE_2D, iTexture);
         }
 
-        // bind texture to current unit
-        glBindTexture(GL_TEXTURE_2D, pTexture ? pTexture->GetIdentifier() : 0u);
+        // update debug counters (# not on unbind)
+        if(pTexture) Core::Debug->CounterAdd(CORE_DEBUG_COUNTER_BINDS_TEXTURE, 1u);
     }
 
-    // update debug counters
-    if(pTexture) Core::Debug->CounterAdd(CORE_DEBUG_COUNTER_BINDS_TEXTURE, 1u);
+    // check sampler binding
+    if(s_aiBoundSampler[iUnit] != iSampler)
+    {
+        s_aiBoundSampler[iUnit] = iSampler;
+
+        // bind sampler directly
+        glBindSampler(iUnit, iSampler);
+    }
 }
 
 

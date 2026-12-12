@@ -427,6 +427,9 @@ void coreResourceManager::Reset(const coreResourceReset eInit)
         FOR_EACH(it, m_apHandle)
             (*it)->Nullify();
 
+        // clear sampler objects
+        coreTexture::ClearSamplers();
+
         // clear global shader code
         coreShader::ClearGlobalCode();
     }

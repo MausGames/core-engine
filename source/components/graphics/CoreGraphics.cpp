@@ -876,9 +876,9 @@ void CoreGraphics::__UpdateScene()
     this->CheckOpenGL();
 
     // disable last model, textures and shader-program
-    coreModel  ::Disable(true);
-    coreTexture::DisableAll();
-    coreProgram::Disable(true);
+    coreModel  ::Disable   (true);
+    coreTexture::DisableAll(true);
+    coreProgram::Disable   (true);
 
 #if defined(_CORE_ANGLE_)
 

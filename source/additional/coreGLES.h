@@ -212,6 +212,11 @@ using PFNGLREADNPIXELSPROC            = void   (GL_APIENTRY *) (GLint x, GLint y
 
 
 // ****************************************************************
+/* GL_EXT_shadow_samplers */
+#define CORE_GL_EXT_shadow_samplers (__CORE_GLES_VAR(GL_EXT_shadow_samplers))
+
+
+// ****************************************************************
 /* GL_EXT_sRGB_write_control (mapped on GL_ARB_framebuffer_sRGB) */
 #define CORE_GL_ARB_framebuffer_sRGB (__CORE_GLES_VAR(GL_EXT_sRGB_write_control) && !DEFINED(_CORE_EMSCRIPTEN_))
 
@@ -575,6 +580,7 @@ struct coreContextGLES final
     coreBool __GL_EXT_instanced_arrays;
     coreBool __GL_EXT_polygon_offset_clamp;
     coreBool __GL_EXT_robustness;
+    coreBool __GL_EXT_shadow_samplers;
     coreBool __GL_EXT_sRGB_write_control;
     coreBool __GL_EXT_texture_compression_bptc;
     coreBool __GL_EXT_texture_compression_rgtc;

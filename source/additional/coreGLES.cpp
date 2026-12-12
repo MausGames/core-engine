@@ -202,6 +202,9 @@ void __coreInitOpenGLES()
         __CORE_GLES_FETCH(glReadnPixels,            KHR, false)
     }
 
+    // implemented GL_EXT_shadow_samplers
+    __CORE_GLES_CHECK(GL_EXT_shadow_samplers, bES30);
+
     // implement GL_EXT_sRGB_write_control
     __CORE_GLES_CHECK(GL_EXT_sRGB_write_control, false);
 
