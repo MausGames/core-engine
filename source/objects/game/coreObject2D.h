@@ -104,7 +104,7 @@ public:
     inline void SetAlignment    (const coreVector2       vAlignment)     {if(m_vAlignment != vAlignment) {ADD_FLAG(m_eUpdate, CORE_OBJECT_UPDATE_TRANSFORM) m_vAlignment = vAlignment;}}
     inline void SetStyle        (const coreObject2DStyle eStyle)         {if(m_eStyle     != eStyle)     {ADD_FLAG(m_eUpdate, CORE_OBJECT_UPDATE_TRANSFORM) m_eStyle     = eStyle;}}
     inline void SetDepth        (const coreUint8         iDepth)         {m_iDepth         = iDepth;}
-    inline void SetFocused      (const coreBool          bFocused)       {SET_BIT(m_iFocused, 0u, bFocused)}
+    inline void SetFocused      (const coreBool          bFocused)       {this->__SetFocused(bFocused);}
     inline void SetFocusable    (const coreBool          bFocusable)     {m_bFocusable     = bFocusable;}
     inline void SetFocusModifier(const coreVector2       vFocusModifier) {m_vFocusModifier = vFocusModifier;}
 
@@ -116,6 +116,11 @@ public:
     inline const coreVector2&       GetAlignment()const {return m_vAlignment;}
     inline const coreObject2DStyle& GetStyle    ()const {return m_eStyle;}
     inline const coreUint8&         GetDepth    ()const {return m_iDepth;}
+
+
+private:
+    /* set interaction status */
+    void __SetFocused(const coreBool bFocused);
 };
 
 

@@ -242,8 +242,6 @@ void coreObject2D::Move()
 /* interact with the 2d-object */
 void coreObject2D::Interact()
 {
-    const coreUint8 iOldFocused = m_iFocused;
-
     // skip interaction handling
     if(!m_bFocusable)
     {
@@ -260,24 +258,28 @@ void coreObject2D::Interact()
 #if defined(_CORE_MOBILE_)
 
     // reset interaction status
-    m_iFocused = 0u;
-    m_iFinger  = 0u;
+    m_iFinger = 0u;
 
-    Core::Input->ForEachFinger(CORE_INPUT_HOLD, [&](const coreUintW i)
+    for(coreUintW i = 0u; i < CORE_INPUT_FINGERS; ++i)
     {
-        // get relative finger position
-        const coreVector2 vInput   = Core::Input->GetTouchPosition(i) * vResolution - vScreenPosition;
-        const coreVector2 vRotated = vInput.MapToAxisInv(vScreenDirection);
-
-        // test for intersection
-        if((ABS(vRotated.x) < vFocusRange.x) &&
-           (ABS(vRotated.y) < vFocusRange.y))
+        // check for every finger (with all possible types)
+        if(Core::Input->GetTouchButton(i, CORE_INPUT_HOLD) || Core::Input->GetTouchButton(i, CORE_INPUT_RELEASE))
         {
-            ADD_BIT(m_iFocused, 0u)
-            ADD_BIT(m_iFinger,  i)
-        }
-    });
+            // get relative finger position
+            const coreVector2 vInput   = Core::Input->GetTouchPosition(i) * vResolution - vScreenPosition;
+            const coreVector2 vRotated = vInput.MapToAxisInv(vScreenDirection);
 
+            // test for intersection
+            if((ABS(vRotated.x) < vFocusRange.x) &&
+               (ABS(vRotated.y) < vFocusRange.y))
+            {
+                ADD_BIT(m_iFinger, i)
+            }
+        }
+    }
+
+    // forward finger result
+    const coreBool bNewFocused = (m_iFinger != 0u);
     STATIC_ASSERT(CORE_INPUT_FINGERS <= BITSOF(m_iFinger))
 
 #else
@@ -287,14 +289,13 @@ void coreObject2D::Interact()
     const coreVector2 vRotated = vInput.MapToAxisInv(vScreenDirection);
 
     // test for intersection
-    SET_BIT(m_iFocused, 0u, (ABS(vRotated.x) < vFocusRange.x) &&
-                            (ABS(vRotated.y) < vFocusRange.y))
+    const coreBool bNewFocused = (ABS(vRotated.x) < vFocusRange.x) &&
+                                 (ABS(vRotated.y) < vFocusRange.y);
 
 #endif
 
-    // handle enter and leave
-    SET_BIT(m_iFocused, 1u, !HAS_BIT(iOldFocused, 0u) &&  HAS_BIT(m_iFocused, 0u))
-    SET_BIT(m_iFocused, 2u,  HAS_BIT(iOldFocused, 0u) && !HAS_BIT(m_iFocused, 0u))
+    // set new interaction status
+    this->__SetFocused(bNewFocused);
 }
 
 
@@ -305,11 +306,11 @@ coreBool coreObject2D::IsClicked(const coreUint8 iButton, const coreInputType eT
 #if defined(_CORE_MOBILE_)
 
     // check for general intersection status
-    if(m_bFocused)
+    if(HAS_BIT(m_iFocused, 0u))
     {
         for(coreUintW i = 0u; i < CORE_INPUT_FINGERS; ++i)
         {
-            // check for every finger on the object
+            // check for every finger (on the object)
             if(HAS_BIT(m_iFinger, i) && Core::Input->GetTouchButton(i, eType))
                 return true;
         }
@@ -322,6 +323,20 @@ coreBool coreObject2D::IsClicked(const coreUint8 iButton, const coreInputType eT
     return (HAS_BIT(m_iFocused, 0u) && Core::Input->GetMouseButton(iButton, eType));
 
 #endif
+}
+
+
+// ****************************************************************
+/* set interaction status */
+void coreObject2D::__SetFocused(const coreBool bFocused)
+{
+    // set new status
+    const coreUint8 iOldFocused = m_iFocused;
+    SET_BIT(m_iFocused, 0u, bFocused)
+
+    // handle enter and leave
+    SET_BIT(m_iFocused, 1u, !HAS_BIT(iOldFocused, 0u) &&  HAS_BIT(m_iFocused, 0u))
+    SET_BIT(m_iFocused, 2u,  HAS_BIT(iOldFocused, 0u) && !HAS_BIT(m_iFocused, 0u))
 }
 
 
