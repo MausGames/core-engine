@@ -204,8 +204,10 @@ void coreTexture::Create(const coreUint32 iWidth, const coreUint32 iHeight, cons
 
     // generate texture
     coreGenTextures2D(1u, &m_iIdentifier);
+
+    // bind texture (simple)
     glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-    s_aiBoundTexture[s_iActiveUnit] = 0u;
+    if(Core::System->InMainThread()) s_aiBoundTexture[s_iActiveUnit] = 0u;
 
     if(CORE_GL_SUPPORT(ARB_sampler_objects))
     {
@@ -310,7 +312,7 @@ void coreTexture::Modify(const coreUint32 iOffsetX, const coreUint32 iOffsetY, c
 
         // bind texture (simple)
         glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-        s_aiBoundTexture[s_iActiveUnit] = 0u;
+        if(Core::System->InMainThread()) s_aiBoundTexture[s_iActiveUnit] = 0u;
 
         // calculate components and compressed size
         const coreUint32 iComponents = iDataSize / (iWidth * iHeight);
@@ -383,7 +385,7 @@ void coreTexture::Modify(const coreUint32 iOffsetX, const coreUint32 iOffsetY, c
         {
             // bind texture (simple)
             glBindTexture(GL_TEXTURE_2D, m_iIdentifier);
-            s_aiBoundTexture[s_iActiveUnit] = 0u;
+            if(Core::System->InMainThread()) s_aiBoundTexture[s_iActiveUnit] = 0u;
 
             // update texture data
             glTexSubImage2D(GL_TEXTURE_2D, 0, iOffsetX, iOffsetY, iWidth, iHeight, m_Spec.iFormat, m_Spec.iType, pData);

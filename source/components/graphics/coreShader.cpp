@@ -486,7 +486,7 @@ coreStatus coreProgram::Load(coreFile* pFile)
 
         // set current shader-program
         glUseProgram(m_iIdentifier);
-        if(!DEFINED(_CORE_DEBUG_)) s_pCurrent = NULL;   // # to handle accidental assertions
+        if(Core::System->InMainThread()) s_pCurrent = NULL;
 
         // bind texture units
         for(coreUintW i = 0u; i < CORE_TEXTURE_UNITS_2D; ++i)

@@ -112,15 +112,12 @@ CoreSystem::CoreSystem()noexcept
         ASSERT(SDL_IsMainThread())
         SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_HIGH);
 
-        // disable screen saver
-        SDL_DisableScreenSaver();
-
         // register custom events
         const coreUint32 iFocusLoss = SDL_RegisterEvents(1);
         ASSERT(iFocusLoss == SDL_EVENT_USER)
 
         // disable unwanted events
-        constexpr coreUint32 aiDisable[] = {SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_TEXT, SDL_EVENT_DROP_BEGIN, SDL_EVENT_DROP_COMPLETE, SDL_EVENT_DROP_POSITION, SDL_EVENT_KEYMAP_CHANGED, SDL_EVENT_CLIPBOARD_UPDATE};
+        constexpr coreUint32 aiDisable[] = {SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_TEXT, SDL_EVENT_DROP_BEGIN, SDL_EVENT_DROP_COMPLETE, SDL_EVENT_DROP_POSITION, SDL_EVENT_CLIPBOARD_UPDATE};
         for(coreUintW i = 0u; i < ARRAY_SIZE(aiDisable); ++i) SDL_SetEventEnabled(aiDisable[i], false);
 
         // remove all events created during initialization
@@ -773,12 +770,16 @@ void CoreSystem::__UpdateEvents()
 /* update the main window */
 void CoreSystem::__UpdateWindow()
 {
-#if !defined(_CORE_EMSCRIPTEN_) && !defined(_CORE_SWITCH_)
-
     // check current window flags
     const SDL_WindowFlags iFlags = SDL_GetWindowFlags(m_pWindow);
     m_bWinVisible = !HAS_FLAG_ANY(iFlags, SDL_WINDOW_OCCLUDED | SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED);
     m_bWinFocused =  HAS_FLAG    (iFlags, SDL_WINDOW_INPUT_FOCUS);
+
+#if !defined(_CORE_EMSCRIPTEN_) && !defined(_CORE_SWITCH_)
+
+    // enable screen saver if window is not visible
+    if(!m_bWinVisible) SDL_EnableScreenSaver();
+                  else SDL_DisableScreenSaver();
 
     // reduce overhead if window is not visible
     if(!m_bWinVisible) SDL_Delay(30u);
@@ -857,6 +858,8 @@ void CoreSystem::__UpdateTime()
 /* apply remaining window adjustments */
 void CoreSystem::__FinishWindowSetup()
 {
+    ASSERT(!HAS_FLAG(SDL_GetWindowFlags(m_pWindow), SDL_WINDOW_FULLSCREEN))
+
     const coreDisplay& oCurrent = m_aDisplayData[m_iDisplayIndex];
     const coreInt32    iSizeX   = F_TO_SI(m_vResolution.x);   // do not apply pixel-density for exclusive fullscreen mode
     const coreInt32    iSizeY   = F_TO_SI(m_vResolution.y);

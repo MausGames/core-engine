@@ -69,16 +69,16 @@ Core::Core()noexcept
     // setup replay file (deferred)
     Replay->ApplyCommandLine();
 
-    // apply project settings
-    System->SetWindowTitle(CoreApp::Settings::Name);
-    System->SetWindowIcon (CoreApp::Settings::IconPath);
-    Input ->SetCursor     (CoreApp::Settings::CursorPath);
-
     // init application
     Log->Header("🌱 Application Setup");
     STATIC_NEW(Application)
     Manager::Resource->UpdateWait(CORE_RESOURCE_WAIT_STARTUP);
     Log->Header("🚀 Application Run");
+
+    // apply project settings
+    System->SetWindowTitle(CoreApp::Settings::Name);
+    System->SetWindowIcon (CoreApp::Settings::IconPath);
+    Input ->SetCursor     (CoreApp::Settings::CursorPath);
 }
 
 

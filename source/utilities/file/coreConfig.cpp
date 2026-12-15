@@ -205,7 +205,7 @@ void coreConfig::ApplyCommandLine()
                 sValue  .assign(pcDelim2 + 1u).trim();
 
                 // override configuration entry
-                m_aasSection[sSection.c_str()][sKey.c_str()] = sValue;
+                m_aasSection[sSection.c_str()][sKey.c_str()] = std::move(sValue);
             }
         });
     }
