@@ -165,7 +165,7 @@ FORCE_INLINE void coreLock::Lock()
 #elif defined(CORE_LOCK_MUTEX)
     m_State.lock();
 #else
-    while(!this->TryLock()) CORE_LOCK_YIELD
+    do {m_State.wait(true, std::memory_order::relaxed);} while(m_State.test_and_set(std::memory_order::acquire));
 #endif
 }
 
@@ -181,7 +181,7 @@ FORCE_INLINE void coreLock::Unlock()
 #elif defined(CORE_LOCK_MUTEX)
     m_State.unlock();
 #else
-    m_State.clear(std::memory_order::release);
+    m_State.clear(std::memory_order::release); m_State.notify_one();
 #endif
 }
 
@@ -195,7 +195,7 @@ FORCE_INLINE coreBool coreLock::TryLock()
 #elif defined(CORE_LOCK_MUTEX)
     return m_State.try_lock();
 #else
-    return !m_State.test(std::memory_order::relaxed) && !m_State.test_and_set(std::memory_order::acquire);
+    return !m_State.test(std::memory_order::relaxed) && !m_State.test_and_set(std::memory_order::acquire);   // reduce cache line invalidation
 #endif
 }
 
