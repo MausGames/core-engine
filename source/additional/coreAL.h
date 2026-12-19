@@ -24,6 +24,7 @@
 
 #define CORE_AL_EXT_ALAW                   (__CORE_AL_VAR(AL_EXT_ALAW))
 #define CORE_AL_EXT_debug                  (__CORE_AL_VAR(AL_EXT_debug))
+#define CORE_AL_EXT_double                 (__CORE_AL_VAR(AL_EXT_double))
 #define CORE_AL_EXT_float32                (__CORE_AL_VAR(AL_EXT_float32))
 #define CORE_AL_EXT_MULAW                  (__CORE_AL_VAR(AL_EXT_MULAW))
 #define CORE_AL_SOFT_buffer_length_query   (__CORE_AL_VAR(AL_SOFT_buffer_length_query))
@@ -95,6 +96,7 @@ struct coreContextAL final
 
     coreBool __AL_EXT_ALAW;
     coreBool __AL_EXT_debug;
+    coreBool __AL_EXT_double;
     coreBool __AL_EXT_float32;
     coreBool __AL_EXT_MULAW;
     coreBool __AL_SOFT_buffer_length_query;

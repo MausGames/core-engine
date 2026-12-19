@@ -20,6 +20,7 @@
 // ****************************************************************
 /* sound definitions */
 #define CORE_SOUND_FORMAT_PCM   (0x0001u)   // linear pulse-code modulation
+#define CORE_SOUND_FORMAT_FLOAT (0x0003u)   // raw floating-point data (single or double)
 #define CORE_SOUND_FORMAT_ALAW  (0x0006u)   // logarithmic A-law compression (better proportional distortions for small signals)
 #define CORE_SOUND_FORMAT_MULAW (0x0007u)   // logarithmic MU-law compression (slightly larger dynamic range)
 
@@ -28,8 +29,9 @@
 enum coreSoundLoad : coreUint8
 {
     CORE_SOUND_LOAD_DEFAULT = 0x00u,   // use default configuration
-    CORE_SOUND_LOAD_ALAW    = 0x01u,   // convert to A-law compression  (Opus only)
-    CORE_SOUND_LOAD_MULAW   = 0x02u    // convert to MU-law compression (Opus only)
+    CORE_SOUND_LOAD_FLOAT   = 0x01u,   // decode to floating-point data (Opus only)
+    CORE_SOUND_LOAD_ALAW    = 0x02u,   // convert to A-law compression  (Opus only)
+    CORE_SOUND_LOAD_MULAW   = 0x04u    // convert to MU-law compression (Opus only)
 };
 ENABLE_BITWISE(coreSoundLoad)
 
@@ -42,7 +44,7 @@ public:
     /* WAVE-format structure */
     struct coreWaveFormat final
     {
-        coreUint16 iAudioFormat;     // internal audio format         (1 = PCM | 6 = ALAW | 7 = MULAW)
+        coreUint16 iAudioFormat;     // internal audio format         (1 = PCM | 3 = FLOAT | 6 = ALAW | 7 = MULAW)
         coreUint16 iNumChannels;     // number of sound channels      (1 = mono | 2 = stereo)
         coreUint32 iSampleRate;      // playback frequency            (e.g. 44100 Hz)
         coreUint32 iByteRate;        // required data transfer rate   (iSampleRate * iBlockAlign)

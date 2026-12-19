@@ -99,6 +99,7 @@ void coreInitOpenALContext()
 
     // check remaining AL extensions
     __CORE_AL_CHECK(EXT_ALAW)
+    __CORE_AL_CHECK(EXT_double)
     __CORE_AL_CHECK(EXT_float32)
     __CORE_AL_CHECK(EXT_MULAW)
     __CORE_AL_CHECK(SOFT_buffer_length_query)

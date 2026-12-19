@@ -7,6 +7,7 @@
 //*-----------------------------------------------------*//
 ///////////////////////////////////////////////////////////
 #include "Core.h"
+#include "codec/Float.h"
 #include "codec/ALAW.h"
 #include "codec/MULAW.h"
 
@@ -57,6 +58,10 @@ coreStatus coreSound::Load(coreFile* pFile)
     // determine audio format
     if(!std::memcmp(pcExtension, "opus", 4u))
     {
+        // check for floating-point decoding
+        const coreBool  bFloat    = HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_FLOAT) && CORE_AL_SUPPORT(EXT_float32);
+        const coreUintW iTypeSize = bFloat ? sizeof(coreFloat) : sizeof(coreInt16);
+
         if(!m_pDeferStream)
         {
             coreInt32 iError;
@@ -73,11 +78,12 @@ coreStatus coreSound::Load(coreFile* pFile)
             op_set_dither_enabled(m_pDeferStream, 0);
 
             // set format structure
-            m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_PCM, op_channel_count(m_pDeferStream, -1), CORE_MUSIC_OPUS_RATE, 16u);
+            m_Format = bFloat ? coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_FLOAT, op_channel_count(m_pDeferStream, -1), CORE_MUSIC_OPUS_RATE, 32u) :
+                                coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_PCM,   op_channel_count(m_pDeferStream, -1), CORE_MUSIC_OPUS_RATE, 16u);
 
             // prepare deferred loading
             m_iDeferTotal = op_pcm_total(m_pDeferStream, -1) * m_Format.iNumChannels;
-            m_pDeferData  = new coreByte[m_iDeferTotal * sizeof(coreInt16)];
+            m_pDeferData  = new coreByte[m_iDeferTotal * iTypeSize];
         }
 
         // limit decoding amount per iteration (with overflow)
@@ -88,7 +94,8 @@ coreStatus coreSound::Load(coreFile* pFile)
             if(m_iDeferOffset >= iLimit) return CORE_BUSY;
 
             // read and decode data from the sound stream
-            const coreInt32 iResult = op_read(m_pDeferStream, r_cast<coreInt16*>(m_pDeferData) + m_iDeferOffset, m_iDeferTotal - m_iDeferOffset, NULL) * m_Format.iNumChannels;
+            const coreInt32 iResult = bFloat ? (op_read_float(m_pDeferStream, r_cast<coreFloat*>(m_pDeferData) + m_iDeferOffset, m_iDeferTotal - m_iDeferOffset, NULL) * m_Format.iNumChannels) :
+                                               (op_read      (m_pDeferStream, r_cast<coreInt16*>(m_pDeferData) + m_iDeferOffset, m_iDeferTotal - m_iDeferOffset, NULL) * m_Format.iNumChannels);
 
             WARN_IF(iResult <= 0) break;
             m_iDeferOffset += iResult;
@@ -97,11 +104,11 @@ coreStatus coreSound::Load(coreFile* pFile)
 
         // forward decoded data
         pSoundData = m_pDeferData;
-        iSoundSize = m_iDeferTotal * sizeof(coreInt16);
+        iSoundSize = m_iDeferTotal * iTypeSize;
 
-        // handle compression
-             if(HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_ALAW))  {if(CORE_AL_SUPPORT(EXT_ALAW))  {coreEncodeALAW (pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_ALAW,  m_Format.iNumChannels, m_Format.iSampleRate, 8u);}}
-        else if(HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_MULAW)) {if(CORE_AL_SUPPORT(EXT_MULAW)) {coreEncodeMULAW(pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_MULAW, m_Format.iNumChannels, m_Format.iSampleRate, 8u);}}
+        // handle format conversion
+             if(HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_ALAW))  {ASSERT(!bFloat) if(CORE_AL_SUPPORT(EXT_ALAW))  {coreEncodeALAW (pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_ALAW,  m_Format.iNumChannels, m_Format.iSampleRate, 8u);}}
+        else if(HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_MULAW)) {ASSERT(!bFloat) if(CORE_AL_SUPPORT(EXT_MULAW)) {coreEncodeMULAW(pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_MULAW, m_Format.iNumChannels, m_Format.iSampleRate, 8u);}}
     }
     else if(!std::memcmp(pcExtension, "wav", 3u))
     {
@@ -129,15 +136,20 @@ coreStatus coreSound::Load(coreFile* pFile)
             pData += iSize;
         }
 
-        // handle compression
-             if(m_Format.iAudioFormat == CORE_SOUND_FORMAT_ALAW)  {if(!CORE_AL_SUPPORT(EXT_ALAW))  {coreDecodeALAW (pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_PCM, m_Format.iNumChannels, m_Format.iSampleRate, 16u);}}
-        else if(m_Format.iAudioFormat == CORE_SOUND_FORMAT_MULAW) {if(!CORE_AL_SUPPORT(EXT_MULAW)) {coreDecodeMULAW(pSoundData, iSoundSize, &pTempData, &iSoundSize); pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_PCM, m_Format.iNumChannels, m_Format.iSampleRate, 16u);}}
-        else if(m_Format.iAudioFormat == CORE_SOUND_FORMAT_PCM)   {ASSERT(!HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_ALAW) && !HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_MULAW))}
+        // handle format conversion
+             if(m_Format.iAudioFormat   == CORE_SOUND_FORMAT_PCM)   {ASSERT((m_Format.iBitsPerSample <= 16u) && !HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_FLOAT) && !HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_ALAW) && !HAS_FLAG(m_eLoad, CORE_SOUND_LOAD_MULAW))}
+        else if(m_Format.iAudioFormat   == CORE_SOUND_FORMAT_ALAW)  {if(!CORE_AL_SUPPORT(EXT_ALAW))    coreDecodeALAW             (pSoundData, iSoundSize, &pTempData, &iSoundSize);}
+        else if(m_Format.iAudioFormat   == CORE_SOUND_FORMAT_MULAW) {if(!CORE_AL_SUPPORT(EXT_MULAW))   coreDecodeMULAW            (pSoundData, iSoundSize, &pTempData, &iSoundSize);}
+        else if(m_Format.iBitsPerSample == 32u)                     {if(!CORE_AL_SUPPORT(EXT_float32)) coreDecodeFloat<coreFloat> (pSoundData, iSoundSize, &pTempData, &iSoundSize);}
+        else if(m_Format.iBitsPerSample == 64u)                     {if(!CORE_AL_SUPPORT(EXT_double))  coreDecodeFloat<coreDouble>(pSoundData, iSoundSize, &pTempData, &iSoundSize);}
         else
         {
-            Core::Log->Warning("Sound (%s) has unsupported audio format %u (valid formats: PCM 1, ALAW 6, MULAW 7)", m_sName.c_str(), m_Format.iAudioFormat);
+            Core::Log->Warning("Sound (%s) has unsupported audio format %u with %u bits (valid formats: PCM 1, FLOAT 3, ALAW 6, MULAW 7)", m_sName.c_str(), m_Format.iAudioFormat, m_Format.iBitsPerSample);
             return CORE_INVALID_DATA;
         }
+
+        // forward possible converted data
+        if(pTempData) {pSoundData = pTempData; m_Format = coreSound::__CreateWaveFormat(CORE_SOUND_FORMAT_PCM, m_Format.iNumChannels, m_Format.iSampleRate, 16u);}
     }
     else
     {
@@ -153,6 +165,8 @@ coreStatus coreSound::Load(coreFile* pFile)
         else if(m_Format.iAudioFormat   == CORE_SOUND_FORMAT_MULAW) iSoundFormat = AL_FORMAT_MONO_MULAW_EXT;
         else if(m_Format.iBitsPerSample ==  8u)                     iSoundFormat = AL_FORMAT_MONO8;
         else if(m_Format.iBitsPerSample == 16u)                     iSoundFormat = AL_FORMAT_MONO16;
+        else if(m_Format.iBitsPerSample == 32u)                     iSoundFormat = AL_FORMAT_MONO_FLOAT32;
+        else if(m_Format.iBitsPerSample == 64u)                     iSoundFormat = AL_FORMAT_MONO_DOUBLE_EXT;
     }
     else if(m_Format.iNumChannels == 2u)
     {
@@ -160,13 +174,15 @@ coreStatus coreSound::Load(coreFile* pFile)
         else if(m_Format.iAudioFormat   == CORE_SOUND_FORMAT_MULAW) iSoundFormat = AL_FORMAT_STEREO_MULAW_EXT;
         else if(m_Format.iBitsPerSample ==  8u)                     iSoundFormat = AL_FORMAT_STEREO8;
         else if(m_Format.iBitsPerSample == 16u)                     iSoundFormat = AL_FORMAT_STEREO16;
+        else if(m_Format.iBitsPerSample == 32u)                     iSoundFormat = AL_FORMAT_STEREO_FLOAT32;
+        else if(m_Format.iBitsPerSample == 64u)                     iSoundFormat = AL_FORMAT_STEREO_DOUBLE_EXT;
     }
     ASSERT(iSoundFormat)
 
     // create sound buffer
     alGenBuffers(1, &m_iBuffer);
     alBufferData(m_iBuffer, iSoundFormat, pSoundData, iSoundSize, m_Format.iSampleRate);
-    if(pTempData) SAFE_DELETE_ARRAY(pTempData)
+    SAFE_DELETE_ARRAY(pTempData)
 
     // clear deferred loading data
     this->__ClearDefer();
