@@ -28,6 +28,8 @@
 #define CORE_RESOURCE_WAIT_DEFAULT  (1.0f)
 #define CORE_RESOURCE_WAIT_STARTUP  ((Core::Config->GetBool(CORE_CONFIG_BASE_PERSISTMODE) || DEFINED(_CORE_SWITCH_)) ? 10.0f : 3.0f)
 
+#define CORE_RESOURCE_CACHED(x)     ([]() {static coreResourceHandle* const A = Core::Manager::Resource->Get(x); ASSERT(A == Core::Manager::Resource->Get(x)) return A;}())
+
 using coreResourceIndex = coreUint16;   // resource index type
 
 enum coreResourceUpdate : coreUint8
