@@ -788,7 +788,7 @@ private:
 
     /* user-defined render and move function */
     void Render();
-    void Move();
+    void Move  ();
 };
 
 

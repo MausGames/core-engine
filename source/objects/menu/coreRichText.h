@@ -129,7 +129,7 @@ private:
 
     coreFloat  m_fTopHeight;             // resolution-modified difference between baseline and top of the first text line
     coreUint16 m_iNumLines;              // parsed number of text lines
-    coreUint16 m_iNumOrders;             // parsed number or characters (excluding invisible characters)
+    coreUint16 m_iNumOrders;             // parsed number of characters (excluding invisible characters)
 
     void*       m_pAnimateData;          // character animation custom data
     coreAnimate m_nAnimateFunc;          // character animation function

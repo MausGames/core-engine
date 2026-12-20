@@ -195,7 +195,7 @@ FORCE_INLINE coreBool coreLock::TryLock()
 #elif defined(CORE_LOCK_MUTEX)
     return m_State.try_lock();
 #else
-    return !m_State.test(std::memory_order::relaxed) && !m_State.test_and_set(std::memory_order::acquire);   // reduce cache line invalidation
+    return !m_State.test(std::memory_order::relaxed) && !m_State.test_and_set(std::memory_order::acquire);   // reduce cache line invalidations
 #endif
 }
 

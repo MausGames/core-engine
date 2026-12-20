@@ -173,6 +173,8 @@ void coreThread::UpdateFunctions()
 /* execute the thread */
 coreStatus coreThread::__Main()
 {
+#if !defined(_CORE_SINGLE_)
+
     coreUint64 iBeforeTime = 0u;
     coreUint64 iAfterTime  = 0u;   // first iteration does not wait
     coreDouble dWait       = 0.0;
@@ -224,6 +226,12 @@ coreStatus coreThread::__Main()
 
     m_bActive = false;
     return eReturn;
+
+#else
+
+    return CORE_ERROR_SYSTEM;
+
+#endif
 }
 
 
