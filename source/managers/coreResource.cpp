@@ -28,6 +28,9 @@ coreResourceHandle::coreResourceHandle(coreResource* pResource, coreFile* pFile,
 , m_UpdateLock ()
 , m_eStatus    ((pFile || bAutomatic) ? CORE_BUSY : CORE_OK)
 , m_iRefCount  (0u)
+#if defined(_CORE_DEBUG_)
+, m_iFileTime  (0)
+#endif
 {
     // assign resource name
     if(m_pResource) m_pResource->AssignName(pcName);
@@ -60,6 +63,43 @@ coreResourceHandle::~coreResourceHandle()
 
     // delete resource object
     SAFE_DELETE(m_pResource)
+}
+
+
+// ****************************************************************
+/* check for disk modifications */
+coreBool coreResourceHandle::__CheckModified()const
+{
+#if defined(_CORE_DEBUG_)
+
+    // shaders and shader-programs are always treated as modified (to handle include changes)
+    if(HAS_FLAG_ANY(m_eType, CORE_RESOURCE_TYPE_CLASS_SHADER | CORE_RESOURCE_TYPE_CLASS_PROGRAM))
+    {
+        return true;
+    }
+
+    // test if resource file was modified
+    if(m_pFile && (m_iFileTime == m_pFile->RetrieveFileStats().iLastWriteTime))
+    {
+        return false;
+    }
+
+#endif
+
+    return true;
+}
+
+
+// ****************************************************************
+/* update disk modification state */
+void coreResourceHandle::__UpdateModified()
+{
+#if defined(_CORE_DEBUG_)
+
+    // retrieve last write time of resource file
+    if(m_pFile) m_iFileTime = m_pFile->RetrieveFileStats().iLastWriteTime;
+
+#endif
 }
 
 
@@ -441,7 +481,7 @@ void coreResourceManager::Reset(const coreResourceReset eInit, const coreResourc
         // unload all requested resources
         FOR_EACH(it, m_apHandle)
         {
-            if(HAS_FLAG_ANY((*it)->GetType(), eType))
+            if(HAS_FLAG_ANY((*it)->GetType(), eType) && (!HAS_FLAG(eType, CORE_RESOURCE_TYPE_MODIFIED) || (*it)->__CheckModified()))
             {
                 (*it)->Nullify();
             }

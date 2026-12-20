@@ -55,7 +55,8 @@ enum coreResourceType : coreUint16
     CORE_RESOURCE_TYPE_CLASS_PROGRAM   = 0x0040u,   // type for coreProgram
     CORE_RESOURCE_TYPE_CLASS_SOUND     = 0x0080u,   // type for coreSound
     CORE_RESOURCE_TYPE_CLASS_FONT      = 0x0100u,   // type for coreFont
-    CORE_RESOURCE_TYPE_EVERYTHING      = 0xFFFFu    // all resource types (for comparisons)
+    CORE_RESOURCE_TYPE_EVERYTHING      = 0x7FFFu,   // all resource types      (for comparisons)
+    CORE_RESOURCE_TYPE_MODIFIED        = 0x8000u    // only modified resources (for comparisons)
 };
 ENABLE_BITWISE(coreResourceType)
 
@@ -124,6 +125,10 @@ private:
     coreAtomic<coreStatus> m_eStatus;      // current resource status
     coreAtomic<coreUint16> m_iRefCount;    // simple reference-counter
 
+#if defined(_CORE_DEBUG_)
+    std::time_t m_iFileTime;               // last write time of resource file
+#endif
+
 
 private:
     coreResourceHandle(coreResource* pResource, coreFile* pFile, const coreChar* pcName, const coreBool bAutomatic, const coreBool bPersist, const coreResourceType eType)noexcept;
@@ -147,9 +152,9 @@ public:
     inline void RefDecrease() {ASSERT(m_iRefCount) if(!m_iRefCount.SubFetch(1u)) m_bUnload = true;}
 
     /* handle resource loading */
-    inline coreBool Update () {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); if(this->IsLoading() && !m_bAutomatic)      {m_eStatus = m_pResource->Load(m_pFile);                      return true;}} return false;}
-    inline coreBool Reload () {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); m_pResource->Unload(); if(this->IsLoaded()) {m_eStatus = m_pResource->Load(m_pFile);                      return true;}} return false;}
-    inline coreBool Nullify() {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); m_pResource->Unload(); if(this->IsLoaded()) {m_eStatus = (m_pFile || m_bAutomatic) ? CORE_BUSY : CORE_OK; return true;}} return false;}
+    inline coreBool Update () {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); if(this->IsLoading() && !m_bAutomatic)      {m_eStatus = m_pResource->Load(m_pFile); this->__UpdateModified(); return true;}} return false;}
+    inline coreBool Reload () {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); m_pResource->Unload(); if(this->IsLoaded()) {m_eStatus = m_pResource->Load(m_pFile); this->__UpdateModified(); return true;}} return false;}
+    inline coreBool Nullify() {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); m_pResource->Unload(); if(this->IsLoaded()) {m_eStatus = (m_pFile || m_bAutomatic) ? CORE_BUSY : CORE_OK;      return true;}} return false;}
 
     /* lock direct resource object access */
     template <typename F> inline void LockResource(F&& nFunction) {const coreLocker oLocker(&m_UpdateLock); nFunction(d_cast<typename TRAIT_ARG_TYPE(F, 0u)>(m_pResource));}   // [](coreResource* OUTPUT pResource) -> void
@@ -167,8 +172,12 @@ public:
 
 private:
     /* handle automatic resource loading */
-    inline coreBool __CanAutoUpdate() {if(m_UpdateLock.TryLock()) {if(this->IsLoading() && m_bAutomatic) return true; m_UpdateLock.Unlock();} return false;}
-    inline void     __AutoUpdate   () {m_eStatus = m_pResource->Load(m_pFile); m_UpdateLock.Unlock();}
+    inline coreBool __CanAutoUpdate() {if(!m_bProxy) {if(m_UpdateLock.TryLock()) {if(this->IsLoading() && m_bAutomatic) return true; m_UpdateLock.Unlock();}} return false;}
+    inline void     __AutoUpdate   () {m_eStatus = m_pResource->Load(m_pFile); this->__UpdateModified(); m_UpdateLock.Unlock();}
+
+    /* handle disk modifications */
+    coreBool __CheckModified ()const;
+    void     __UpdateModified();
 };
 
 
