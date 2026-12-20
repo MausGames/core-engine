@@ -146,7 +146,7 @@ void Core::Reset()
     CoreGraphics::coreLight aLight     [CORE_GRAPHICS_LIGHTS]; std::memcpy(aLight,      Graphics->m_aLight,      sizeof(aLight));
 
     // shut down managers
-    Manager::Resource->Reset(CORE_RESOURCE_RESET_EXIT);
+    Manager::Resource->Reset(CORE_RESOURCE_RESET_EXIT, CORE_RESOURCE_TYPE_FAMILY_GRAPHICS);
     Manager::Object->__Reset(CORE_RESOURCE_RESET_EXIT);
 
     // shut down main components
@@ -172,7 +172,7 @@ void Core::Reset()
 
     // start up managers
     Manager::Object->__Reset(CORE_RESOURCE_RESET_INIT);
-    Manager::Resource->Reset(CORE_RESOURCE_RESET_INIT);
+    Manager::Resource->Reset(CORE_RESOURCE_RESET_INIT, CORE_RESOURCE_TYPE_FAMILY_GRAPHICS);
 
     // re-apply project settings
     System->SetWindowTitle(CoreApp::Settings::Name);

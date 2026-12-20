@@ -57,8 +57,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_DEFAULT;}
+    /* get font resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_CLASS_FONT;}
 
     /* define fallback font objects */
     inline coreFont* AttachFallback(coreResourceHandle*   pFont) {WARN_IF(m_bStatus) return this; m_apFallbackHandle.push_back(pFont);                               return this;}

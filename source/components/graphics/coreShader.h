@@ -143,8 +143,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_GRAPHICS;}
+    /* get shader resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_SHADER;}
 
     /* set object properties */
     inline void SetCustomCode(const coreChar* pcCustomCode) {m_sCustomCode = pcCustomCode;}
@@ -227,8 +227,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_GRAPHICS;}
+    /* get shader-program resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_PROGRAM;}
 
     /* enable and disable the shader-program */
     coreBool    Enable ();

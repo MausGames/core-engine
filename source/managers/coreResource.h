@@ -17,6 +17,7 @@
 // TODO 3: CORE_OK for non-automatic resource-handle constructor and nullify might be wrong (as it gets marked as successful)
 // TODO 3: reduce startup time on persist-mode, by still waiting on all required resources (ref >= 2) but loading everything else async (ref == 1) (this doesn't work for individual persist resources) (not even trying to load !!) (persist resources are the only ones which require Finish() for programs and fonts)
 // TODO 3: calling OnUsableOnce and then deleting the handle may crash (same for OnLoadedOnce ?)
+// TODO 3: expose CORE_RESOURCE_TYPE_USER user-defined type marker similar to shader variables, but maybe as macro to check for overflows
 
 
 // ****************************************************************
@@ -42,12 +43,21 @@ enum coreResourceReset : coreBool
     CORE_RESOURCE_RESET_INIT = true     // invoke start up routine
 };
 
-enum coreResourceType : coreUint8
+enum coreResourceType : coreUint16
 {
-    CORE_RESOURCE_TYPE_DEFAULT  = 0u,   // any other resource
-    CORE_RESOURCE_TYPE_GRAPHICS = 1u,   // graphics resource (requires OpenGL context)
-    CORE_RESOURCE_TYPE_AUDIO    = 2u    // audio resource    (requires OpenAL context)
+    CORE_RESOURCE_TYPE_NONE            = 0x0000u,   // without any resource type
+    CORE_RESOURCE_TYPE_FAMILY_GRAPHICS = 0x0001u,   // all graphics resources (require OpenGL context)
+    CORE_RESOURCE_TYPE_FAMILY_AUDIO    = 0x0002u,   // all audio resources    (require OpenAL context)
+    CORE_RESOURCE_TYPE_CLASS_MODEL     = 0x0004u,   // type for coreModel
+    CORE_RESOURCE_TYPE_CLASS_TEXTURE   = 0x0008u,   // type for coreTexture
+    CORE_RESOURCE_TYPE_CLASS_ANIMATION = 0x0010u,   // type for coreAnimation
+    CORE_RESOURCE_TYPE_CLASS_SHADER    = 0x0020u,   // type for coreShader
+    CORE_RESOURCE_TYPE_CLASS_PROGRAM   = 0x0040u,   // type for coreProgram
+    CORE_RESOURCE_TYPE_CLASS_SOUND     = 0x0080u,   // type for coreSound
+    CORE_RESOURCE_TYPE_CLASS_FONT      = 0x0100u,   // type for coreFont
+    CORE_RESOURCE_TYPE_EVERYTHING      = 0xFFFFu    // all resource types (for comparisons)
 };
+ENABLE_BITWISE(coreResourceType)
 
 
 // ****************************************************************
@@ -69,7 +79,7 @@ public:
     virtual coreStatus Unload()              = 0;
 
     /* get resource type */
-    virtual coreResourceType GetResourceType()const = 0;
+    static constexpr coreResourceType GetResourceType() = delete;
 
     /* assign resource name */
     inline void AssignName(const coreChar* pcName) {m_sName = pcName;}
@@ -84,12 +94,12 @@ public:
 class coreResourceDummy final : public coreResource
 {
 public:
-    /* load and unload resource data (without any effect) */
+    /* load and unload dummy resource data (without any effect) */
     coreStatus Load(coreFile* pFile)final {return CORE_OK;}
     coreStatus Unload()final              {return CORE_OK;}
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_DEFAULT;}
+    /* get dummy resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_NONE;}
 };
 
 
@@ -108,6 +118,7 @@ private:
     coreBool   m_bUnload    : 1;           // check if resource needs to be unloaded
 
     coreResourceIndex m_iIndex;            // unique resource index
+    coreResourceType  m_eType;             // cached resource type
 
     coreLock               m_UpdateLock;   // lock to prevent concurrent resource loading
     coreAtomic<coreStatus> m_eStatus;      // current resource status
@@ -115,7 +126,7 @@ private:
 
 
 private:
-    coreResourceHandle(coreResource* pResource, coreFile* pFile, const coreChar* pcName, const coreBool bAutomatic, const coreBool bPersist)noexcept;
+    coreResourceHandle(coreResource* pResource, coreFile* pFile, const coreChar* pcName, const coreBool bAutomatic, const coreBool bPersist, const coreResourceType eType)noexcept;
     ~coreResourceHandle();
 
 
@@ -149,6 +160,7 @@ public:
     /* get object properties */
     inline const coreChar*          GetName    ()const {return m_sName.c_str();}
     inline const coreResourceIndex& GetIndex   ()const {return m_iIndex;}
+    inline const coreResourceType&  GetType    ()const {return m_eType;}
     inline       coreStatus         GetStatus  ()const {return m_eStatus;}
     inline       coreUint16         GetRefCount()const {return m_iRefCount;}
 
@@ -255,8 +267,8 @@ public:
     void ApplyNullify();
 
     /* reset all resources and relation-objects */
-    void Reset(const coreResourceReset eInit);
-    void Reset();
+    void Reset(const coreResourceReset eInit, const coreResourceType eType);
+    void Reset(const coreResourceType eType);
 
     /* reshape all resources and relation-objects */
     void Reshape();
@@ -365,7 +377,7 @@ template <typename T, typename... A> coreResourceHandle* coreResourceManager::Lo
     if(m_apHandle.count_bs(sName)) return m_apHandle.at_bs(sName);
 
     // create new resource handle
-    coreResourceHandle* pNewHandle = MANAGED_NEW(coreResourceHandle, std::is_same_v<T, coreResourceDummy> ? NULL : new T(std::forward<A>(vArgs)...), sPath ? this->RetrieveFile(sPath) : NULL, sName.GetString(), (eUpdate != CORE_RESOURCE_UPDATE_MANUAL), (eUpdate == CORE_RESOURCE_UPDATE_PERSIST));
+    coreResourceHandle* pNewHandle = MANAGED_NEW(coreResourceHandle, std::is_same_v<T, coreResourceDummy> ? NULL : new T(std::forward<A>(vArgs)...), sPath ? this->RetrieveFile(sPath) : NULL, sName.GetString(), (eUpdate != CORE_RESOURCE_UPDATE_MANUAL), (eUpdate == CORE_RESOURCE_UPDATE_PERSIST), T::GetResourceType());
 
     m_ResourceLock.Lock();
     {
@@ -384,7 +396,7 @@ template <typename T, typename... A> RETURN_RESTRICT coreResourceHandle* coreRes
     ASSERT(m_iNumUnmanaged)
 
     // create unique unmanaged resource handle
-    return MANAGED_NEW(coreResourceHandle, std::is_same_v<T, coreResourceDummy> ? NULL : new T(std::forward<A>(vArgs)...), NULL, "", false, false);
+    return MANAGED_NEW(coreResourceHandle, std::is_same_v<T, coreResourceDummy> ? NULL : new T(std::forward<A>(vArgs)...), NULL, "", false, false, T::GetResourceType());
 }
 
 inline coreResourceHandle* coreResourceManager::LoadProxy(const coreHashString& sName)

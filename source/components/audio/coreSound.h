@@ -80,8 +80,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_AUDIO;}
+    /* get sound resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_FAMILY_AUDIO | CORE_RESOURCE_TYPE_CLASS_SOUND;}
 
     /* control playback */
     void PlayPosition(const void* pRef, const coreFloat fVolume, const coreFloat fPitch, const coreBool bLoop, const coreUint8 iType, const coreUint8 iEffect, const coreVector3 vPosition, const coreFloat fRefDistance = 1.0f, const coreFloat fMaxDistance = FLT_MAX, const coreFloat fRolloff = 0.0f);

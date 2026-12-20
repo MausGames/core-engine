@@ -153,8 +153,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_GRAPHICS;}
+    /* get texture resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_TEXTURE;}
 
     /* handle texture memory */
     void Create(const coreUint32 iWidth, const coreUint32 iHeight, const coreTextureSpec oSpec, const coreTextureMode eMode);

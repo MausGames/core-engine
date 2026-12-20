@@ -43,8 +43,8 @@ public:
     coreStatus Load(coreFile* pFile)final;
     coreStatus Unload()final;
 
-    /* get resource type */
-    inline coreResourceType GetResourceType()const final {return CORE_RESOURCE_TYPE_GRAPHICS;}
+    /* get animation resource type */
+    static constexpr coreResourceType GetResourceType() {return CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_ANIMATION;}
 
     /* change current animation state */
     void     ChangeTimeLoop(const coreFloat  fTime);

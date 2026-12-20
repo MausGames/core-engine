@@ -15,7 +15,7 @@ coreResourceIndex                           coreResourceManager::s_iTableStart  
 
 // ****************************************************************
 /* constructor */
-coreResourceHandle::coreResourceHandle(coreResource* pResource, coreFile* pFile, const coreChar* pcName, const coreBool bAutomatic, const coreBool bPersist)noexcept
+coreResourceHandle::coreResourceHandle(coreResource* pResource, coreFile* pFile, const coreChar* pcName, const coreBool bAutomatic, const coreBool bPersist, const coreResourceType eType)noexcept
 : m_pResource  (pResource)
 , m_pFile      (pFile)
 , m_sName      (pcName)
@@ -24,6 +24,7 @@ coreResourceHandle::coreResourceHandle(coreResource* pResource, coreFile* pFile,
 , m_bProxy     (false)
 , m_bUnload    (false)
 , m_iIndex     (CORE_RESOURCE_INDEX_INVALID)
+, m_eType      (eType)
 , m_UpdateLock ()
 , m_eStatus    ((pFile || bAutomatic) ? CORE_BUSY : CORE_OK)
 , m_iRefCount  (0u)
@@ -123,7 +124,7 @@ coreResourceManager::coreResourceManager()noexcept
     ASSERT(!m_apHandle.empty())
 
     // start up the resource manager
-    this->Reset(CORE_RESOURCE_RESET_INIT);
+    this->Reset(CORE_RESOURCE_RESET_INIT, CORE_RESOURCE_TYPE_EVERYTHING);
 
     Core::Log->Info(CORE_LOG_BOLD("Resource Manager created"));
 }
@@ -137,7 +138,7 @@ coreResourceManager::~coreResourceManager()
     ASSERT(!m_iNumUnmanaged)
 
     // shut down the resource manager
-    this->Reset(CORE_RESOURCE_RESET_EXIT);
+    this->Reset(CORE_RESOURCE_RESET_EXIT, CORE_RESOURCE_TYPE_EVERYTHING);
 
     // reset resource proxies
     FOR_EACH(it, m_apProxy.get_keylist()) this->AssignProxy(*it, NULL);
@@ -334,6 +335,7 @@ void coreResourceManager::AssignProxy(coreResourceHandle* pProxy, coreResourceHa
 
     // point resource proxy to foreign handle
     pProxy->m_pResource = pForeign ? pForeign->m_pResource : NULL;
+    pProxy->m_eType     = pForeign ? pForeign->m_eType     : CORE_RESOURCE_TYPE_NONE;
     pProxy->m_eStatus   = pForeign ? CORE_BUSY             : CORE_OK;
 
     if(pProxy->m_pResource)
@@ -358,7 +360,7 @@ void coreResourceManager::AssignProxy(coreResourceHandle* pProxy, coreResourceHa
 void coreResourceManager::RefreshProxy(coreResourceHandle* pProxy)
 {
     // retrieve foreign handle
-    coreResourceHandle* pForeign = m_apProxy.at(pProxy);
+    const coreResourceHandle* pForeign = m_apProxy.at(pProxy);
     if(pForeign)
     {
         // reset and forward status again
@@ -388,12 +390,12 @@ void coreResourceManager::ApplyNullify()
 
 // ****************************************************************
 /* reset all resources and relation-objects */
-void coreResourceManager::Reset(const coreResourceReset eInit)
+void coreResourceManager::Reset(const coreResourceReset eInit, const coreResourceType eType)
 {
     const coreBool bActive = (eInit == CORE_RESOURCE_RESET_INIT);
 
     // check and set current status
-    if(m_bActive == bActive) return;
+    WARN_IF(m_bActive == bActive) return;
     m_bActive = bActive;
 
     // copy list with relation-objects (container may change)
@@ -403,45 +405,69 @@ void coreResourceManager::Reset(const coreResourceReset eInit)
     {
         // refresh resource proxies
         FOR_EACH(it, m_apProxy)
+        {
             this->RefreshProxy(*m_apProxy.get_key(it));
+        }
 
         // start up relation-objects
         FOR_EACH(it, apRelationCopy)
+        {
             (*it)->__Reset(CORE_RESOURCE_RESET_INIT);
+        }
 
         // start resource thread
         if(Core::Graphics->GetResourceContext())
+        {
             this->StartThread();
+        }
     }
     else
     {
         // kill resource thread
         if(Core::Graphics->GetResourceContext())
+        {
             this->KillThread();
+        }
 
         // shut down relation-objects
         FOR_EACH(it, apRelationCopy)
-            if(m_apRelation.count_bs(*it)) (*it)->__Reset(CORE_RESOURCE_RESET_EXIT);
+        {
+            if(m_apRelation.count_bs(*it))
+            {
+                (*it)->__Reset(CORE_RESOURCE_RESET_EXIT);
+            }
+        }
 
-        // unload all resources
+        // unload all requested resources
         FOR_EACH(it, m_apHandle)
-            (*it)->Nullify();
+        {
+            if(HAS_FLAG_ANY((*it)->GetType(), eType))
+            {
+                (*it)->Nullify();
+            }
+        }
 
         // clear sampler objects
-        coreTexture::ClearSamplers();
+        if(HAS_FLAG_ANY(eType, CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_TEXTURE))
+        {
+            coreTexture::ClearSamplers();
+        }
 
         // clear global shader code
-        coreShader::ClearGlobalCode();
+        if(HAS_FLAG_ANY(eType, CORE_RESOURCE_TYPE_FAMILY_GRAPHICS | CORE_RESOURCE_TYPE_CLASS_SHADER))
+        {
+            coreShader::ClearGlobalCode();
+        }
     }
 }
 
-void coreResourceManager::Reset()
+void coreResourceManager::Reset(const coreResourceType eType)
 {
     ASSERT(m_bActive)
 
     // reset without separation
-    this->Reset(CORE_RESOURCE_RESET_EXIT);
-    this->Reset(CORE_RESOURCE_RESET_INIT);
+    this->Reset(CORE_RESOURCE_RESET_EXIT, eType);
+    this->Reset(CORE_RESOURCE_RESET_INIT, eType);
 }
 
 
@@ -454,7 +480,12 @@ void coreResourceManager::Reshape()
 
     // reshape relation-objects
     FOR_EACH(it, apRelationCopy)
-        if(m_apRelation.count_bs(*it)) (*it)->__Reshape();
+    {
+        if(m_apRelation.count_bs(*it))
+        {
+            (*it)->__Reshape();
+        }
+    }
 }
 
 

@@ -611,8 +611,8 @@ void CoreDebug::__UpdateOutput()
     // reset resources
     if(Core::Input->GetKeyboardButton(CORE_INPUT_KEY(F10), CORE_INPUT_PRESS))
     {
-        Core::Manager::Resource->Reset();
-        return;
+        Core::Manager::Resource->Reset(CORE_RESOURCE_TYPE_EVERYTHING);
+        Core::Manager::Resource->UpdateWait();
     }
 
     // reset engine
