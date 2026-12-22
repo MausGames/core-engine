@@ -4,7 +4,7 @@
     <Filter Include="additional">
       <UniqueIdentifier>{ab448a9d-7329-424d-ac5c-302c3421dc19}</UniqueIdentifier>
     </Filter>
-    <Filter Include="additional\windows">
+    <Filter Include="additional\target\windows">
       <UniqueIdentifier>{fbc18f25-82be-45dc-ba1a-3e9b7a70d3d3}</UniqueIdentifier>
     </Filter>
     <Filter Include="components">
@@ -55,7 +55,7 @@
     <Filter Include="utilities\file">
       <UniqueIdentifier>{56849995-541c-4251-ae5c-287c45a3eb01}</UniqueIdentifier>
     </Filter>
-    <Filter Include="additional\linux">
+    <Filter Include="additional\target\linux">
       <UniqueIdentifier>{0b560ded-0906-4ce4-8a1a-46863ea114da}</UniqueIdentifier>
     </Filter>
     <Filter Include="components\audio\codec">
@@ -67,16 +67,16 @@
     <Filter Include="components\platform\backend">
       <UniqueIdentifier>{88eee9a1-4c96-479b-99d1-f4f4239064c7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="additional\emscripten">
+    <Filter Include="additional\target\emscripten">
       <UniqueIdentifier>{e28246a5-c19a-4893-bdd5-3c1ed027ca80}</UniqueIdentifier>
     </Filter>
     <Filter Include="additional\engine">
       <UniqueIdentifier>{3b7aa0b3-ce20-49e7-b2d0-8e6cbb7b21c9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="additional\macos">
+    <Filter Include="additional\target\macos">
       <UniqueIdentifier>{0eac98f1-d6b9-4ba9-b6fe-d5db834d737f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="additional\build">
+    <Filter Include="additional\libraries">
       <UniqueIdentifier>{ae75434c-7031-456f-9d25-8dda4a34432d}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -210,33 +210,33 @@
     <ClCompile Include="..\..\..\source\additional\coreCPUID.cpp">
       <Filter>additional</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\windows\main.c">
-      <Filter>additional\windows</Filter>
+    <ClCompile Include="..\..\..\source\additional\target\windows\main.c">
+      <Filter>additional\target\windows</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\source\Core.cpp" />
     <ClCompile Include="..\..\..\source\components\platform\CorePlatform.cpp">
       <Filter>components\platform</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\linux\main.c">
-      <Filter>additional\linux</Filter>
+    <ClCompile Include="..\..\..\source\additional\target\linux\main.c">
+      <Filter>additional\target\linux</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\source\objects\menu\coreViewBox.cpp">
       <Filter>objects\menu</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\build\coreGLEW.c">
-      <Filter>additional\build</Filter>
+    <ClCompile Include="..\..\..\source\additional\libraries\coreGLEW.c">
+      <Filter>additional\libraries</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\emscripten\main.c">
-      <Filter>additional\emscripten</Filter>
+    <ClCompile Include="..\..\..\source\additional\target\emscripten\main.c">
+      <Filter>additional\target\emscripten</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\source\utilities\data\hash\XXH.cpp">
       <Filter>utilities\data\hash</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\macos\main.c">
-      <Filter>additional\macos</Filter>
+    <ClCompile Include="..\..\..\source\additional\target\macos\main.c">
+      <Filter>additional\target\macos</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\build\coreImGui.cpp">
-      <Filter>additional\build</Filter>
+    <ClCompile Include="..\..\..\source\additional\libraries\coreImGui.cpp">
+      <Filter>additional\libraries</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -430,8 +430,8 @@
     <ClInclude Include="..\..\..\source\components\audio\codec\MULAW.h">
       <Filter>components\audio\codec</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\source\additional\windows\header.h">
-      <Filter>additional\windows</Filter>
+    <ClInclude Include="..\..\..\source\additional\target\windows\header.h">
+      <Filter>additional\target\windows</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\source\components\platform\CorePlatform.h">
       <Filter>components\platform</Filter>
@@ -448,8 +448,8 @@
     <ClInclude Include="..\..\..\source\utilities\data\hash\XXH.h">
       <Filter>utilities\data\hash</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\source\additional\macos\cocoa.h">
-      <Filter>additional\macos</Filter>
+    <ClInclude Include="..\..\..\source\additional\target\macos\cocoa.h">
+      <Filter>additional\target\macos</Filter>
     <ClInclude Include="..\..\..\source\components\platform\backend\epic.h">
       <Filter>components\platform\backend</Filter>
     </ClInclude>
@@ -462,14 +462,14 @@
     <Natvis Include="..\natvis.natvis" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\..\source\additional\emscripten\pre.js">
-      <Filter>additional\emscripten</Filter>
+    <None Include="..\..\..\source\additional\target\emscripten\pre.js">
+      <Filter>additional\target\emscripten</Filter>
     </None>
-    <None Include="..\..\..\source\additional\emscripten\shell.html">
-      <Filter>additional\emscripten</Filter>
+    <None Include="..\..\..\source\additional\target\emscripten\shell.html">
+      <Filter>additional\target\emscripten</Filter>
     </None>
-    <None Include="..\..\..\source\additional\macos\cocoa.mm">
-      <Filter>additional\macos</Filter>
+    <None Include="..\..\..\source\additional\target\macos\cocoa.mm">
+      <Filter>additional\target\macos</Filter>
     </None>
     <None Include="..\cpp.hint" />
   </ItemGroup>

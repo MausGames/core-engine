@@ -17,7 +17,7 @@
 #pragma warning(disable : 4820)   // padding after data member
 #pragma warning(disable : 5045)   // possible Spectre vulnerability
 
-#include "additional/windows/header.h"
+#include "additional/target/windows/header.h"
 #include <DbgHelp.h>
 #include <crtdbg.h>
 #include <shellapi.h>

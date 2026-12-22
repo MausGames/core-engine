@@ -22,7 +22,7 @@
     #include <mach-o/dyld.h>
     #include <sys/sysctl.h>
     #include <copyfile.h>
-    #include "additional/macos/cocoa.h"
+    #include "additional/target/macos/cocoa.h"
 #elif defined(_CORE_ANDROID_)
     #include <sys/system_properties.h>
 #elif defined(_CORE_EMSCRIPTEN_)

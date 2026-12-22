@@ -316,7 +316,7 @@
 #endif
 
 #if defined(_CORE_WINDOWS_)
-    #include "additional/windows/header.h"
+    #include "additional/target/windows/header.h"
 #elif defined(_CORE_EMSCRIPTEN_)
     #include <emscripten.h>
     #include <emscripten/html5.h>

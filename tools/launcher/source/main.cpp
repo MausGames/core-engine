@@ -11,7 +11,7 @@
 #pragma warning(disable : 4100)   // unreferenced formal parameter
 #pragma warning(disable : 4127)   // constant conditional expression
 
-#include "additional/windows/header.h"
+#include "additional/target/windows/header.h"
 #include <shellapi.h>
 #include <string>
 #include <vector>

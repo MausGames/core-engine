@@ -24,9 +24,9 @@ set_target_properties(
 
 target_sources(
     CoreEngine PRIVATE
-    ${BASE_DIRECTORY}/source/additional/build/coreImGui.cpp
     ${BASE_DIRECTORY}/source/additional/engine/coreCommand.cpp
     ${BASE_DIRECTORY}/source/additional/engine/coreTest.cpp
+    ${BASE_DIRECTORY}/source/additional/libraries/coreImGui.cpp
     ${BASE_DIRECTORY}/source/additional/coreAL.cpp
     ${BASE_DIRECTORY}/source/additional/coreCPUID.cpp
     ${BASE_DIRECTORY}/source/additional/coreEGL.cpp
@@ -92,7 +92,7 @@ if(CORE_EMSCRIPTEN)
 
     target_sources(
         CoreEngine PRIVATE
-        ${BASE_DIRECTORY}/source/additional/emscripten/main.c
+        ${BASE_DIRECTORY}/source/additional/target/emscripten/main.c
         ${BASE_DIRECTORY}/source/additional/coreGLES.cpp
     )
 
@@ -112,7 +112,7 @@ if(CORE_EMSCRIPTEN)
     target_link_options(
         CoreEngine INTERFACE
         -sENVIRONMENT=web -sMAX_WEBGL_VERSION=2 -sGL_ENABLE_GET_PROC_ADDRESS=1 -sMALLOC=mimalloc -sALLOW_MEMORY_GROWTH=1 -sINITIAL_HEAP=64MB -sSTACK_SIZE=512KB
-        --preload-file ../../../executable/data_web@/data --shell-file ${BASE_DIRECTORY}/source/additional/emscripten/shell.html --pre-js ${BASE_DIRECTORY}/source/additional/emscripten/pre.js
+        --preload-file ../../../executable/data_web@/data --shell-file ${BASE_DIRECTORY}/source/additional/target/emscripten/shell.html --pre-js ${BASE_DIRECTORY}/source/additional/target/emscripten/pre.js
         $<IF:$<CONFIG:DEBUG>, -O0 -g3 -gsource-map -sASSERTIONS=2 -sGL_ASSERTIONS=1, -Os -flto -sEVAL_CTORS=1 -sGL_TRACK_ERRORS=0 --closure 1>
     )
 
@@ -120,8 +120,8 @@ else()
 
     target_sources(
         CoreEngine PRIVATE
-        ${BASE_DIRECTORY}/source/additional/build/coreGLEW.c
-        ${BASE_DIRECTORY}/source/additional/linux/main.c
+        ${BASE_DIRECTORY}/source/additional/libraries/coreGLEW.c
+        ${BASE_DIRECTORY}/source/additional/target/linux/main.c
         ${BASE_DIRECTORY}/source/additional/coreGL.cpp
     )
 

@@ -414,26 +414,26 @@
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_angle'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)'=='Release_angle'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\build\coreGLEW.c">
+    <ClCompile Include="..\..\..\source\additional\libraries\coreGLEW.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_angle'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)'=='Release_angle'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\build\coreImGui.cpp">
+    <ClCompile Include="..\..\..\source\additional\libraries\coreImGui.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\emscripten\main.c">
+    <ClCompile Include="..\..\..\source\additional\target\emscripten\main.c">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\..\..\source\additional\engine\coreCommand.cpp" />
     <ClCompile Include="..\..\..\source\additional\engine\coreTest.cpp" />
-    <ClCompile Include="..\..\..\source\additional\linux\main.c">
+    <ClCompile Include="..\..\..\source\additional\target\linux\main.c">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\macos\main.c">
+    <ClCompile Include="..\..\..\source\additional\target\macos\main.c">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\..\source\additional\windows\main.c">
+    <ClCompile Include="..\..\..\source\additional\target\windows\main.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\..\source\components\audio\CoreAudio.cpp" />
@@ -500,8 +500,8 @@
     <ClInclude Include="..\..\..\source\additional\coreEGL.h" />
     <ClInclude Include="..\..\..\source\additional\coreGLES.h" />
     <ClInclude Include="..\..\..\source\additional\coreGL.h" />
-    <ClInclude Include="..\..\..\source\additional\macos\cocoa.h" />
-    <ClInclude Include="..\..\..\source\additional\windows\header.h" />
+    <ClInclude Include="..\..\..\source\additional\target\macos\cocoa.h" />
+    <ClInclude Include="..\..\..\source\additional\target\windows\header.h" />
     <ClInclude Include="..\..\..\source\components\audio\codec\ALAW.h" />
     <ClInclude Include="..\..\..\source\components\audio\codec\MULAW.h" />
     <ClInclude Include="..\..\..\source\components\audio\CoreAudio.h" />
@@ -573,9 +573,9 @@
     <Natvis Include="..\natvis.natvis" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\..\source\additional\emscripten\pre.js" />
-    <None Include="..\..\..\source\additional\emscripten\shell.html" />
-    <None Include="..\..\..\source\additional\macos\cocoa.mm" />
+    <None Include="..\..\..\source\additional\target\emscripten\pre.js" />
+    <None Include="..\..\..\source\additional\target\emscripten\shell.html" />
+    <None Include="..\..\..\source\additional\target\macos\cocoa.mm" />
     <None Include="..\cpp.hint" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

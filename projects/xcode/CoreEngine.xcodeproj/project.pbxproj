@@ -279,13 +279,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		5B0916E62ED3BA83002FC68A /* build */ = {
+		5B0916E62ED3BA83002FC68A /* libraries */ = {
 			isa = PBXGroup;
 			children = (
 				5B0916E42ED3BA83002FC68A /* coreGLEW.c */,
 				5B0916E52ED3BA83002FC68A /* coreImGui.cpp */,
 			);
-			path = build;
+			path = libraries;
 			sourceTree = "<group>";
 		};
 		5B8BA10B2FBFB4270026E082 /* managers */ = {
@@ -336,12 +336,9 @@
 		5BB8C2B827C94E4100BBB338 /* additional */ = {
 			isa = PBXGroup;
 			children = (
-				5B0916E62ED3BA83002FC68A /* build */,
-				5BB8C2C027C94E4100BBB338 /* emscripten */,
 				5B8BA1142FBFB48B0026E082 /* engine */,
-				5BB8C2C627C94E4100BBB338 /* linux */,
-				5BB8C2BB27C94E4100BBB338 /* macos */,
-				5BB8C2CA27C94E4100BBB338 /* windows */,
+				5B0916E62ED3BA83002FC68A /* libraries */,
+				5BB8C2C527C94E4100BBB338 /* target */,
 				5B0916E92ED3BA92002FC68A /* coreAL.h */,
 				5B0916EA2ED3BA92002FC68A /* coreAL.cpp */,
 				5BA975542D8DF01C00D916E6 /* coreEGL.h */,
@@ -354,6 +351,17 @@
 			);
 			name = additional;
 			path = ../../source/additional;
+			sourceTree = "<group>";
+		};
+		5BB8C2C527C94E4100BBB338 /* target */ = {
+			isa = PBXGroup;
+			children = (
+				5BB8C2C027C94E4100BBB338 /* emscripten */,
+				5BB8C2C627C94E4100BBB338 /* linux */,
+				5BB8C2BB27C94E4100BBB338 /* macos */,
+				5BB8C2CA27C94E4100BBB338 /* windows */,
+			);
+			path = target;
 			sourceTree = "<group>";
 		};
 		5BB8C2BB27C94E4100BBB338 /* macos */ = {
