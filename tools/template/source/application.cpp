@@ -15,6 +15,7 @@ const coreChar* const CoreApp::Settings::Identifier                    = "at.mau
 const coreChar* const CoreApp::Settings::Creator                       = "Martin Mauersics";
 const coreChar* const CoreApp::Settings::Year                          = "XXXX";
 const coreChar* const CoreApp::Settings::Website                       = "https://www.maus-games.at";
+const coreChar* const CoreApp::Settings::Emoji                         = "🐭";
 const coreChar* const CoreApp::Settings::IconPath                      = "data/textures/game_icon.webp";
 const coreChar* const CoreApp::Settings::CursorPath                    = "data/textures/default_cursor.webp";
 const coreBool        CoreApp::Settings::UserManagement                = false;

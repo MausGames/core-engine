@@ -738,6 +738,7 @@ public:
         static const coreChar* const Creator;          // author/company name
         static const coreChar* const Year;             // copyright year
         static const coreChar* const Website;          // website URL
+        static const coreChar* const Emoji;            // emoji symbol (Unicode)
         static const coreChar* const IconPath;         // window icon file path
         static const coreChar* const CursorPath;       // mouse cursor file path
         static const coreBool        UserManagement;   // enable user-management (OS and platform)
