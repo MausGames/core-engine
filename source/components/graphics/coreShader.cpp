@@ -17,31 +17,12 @@ coreProgram::coreBinaryMap coreProgram::s_aBinaryMap      = {};
 coreUint32                 coreProgram::s_iBinarySize     = 0u;
 coreLock                   coreProgram::s_BinaryLock      = coreLock();
 
-
-// ****************************************************************
-/* create static string lists */
-namespace
-{
-    template <const coreChar* pcString, coreUintW iLength, coreUintW iNum> struct coreStringList final
-    {
-        coreChar       aacCharArray[iNum][iLength];
-        coreHashString asHashString[iNum];
-
-        coreStringList()noexcept {for(coreUintW i = 0u; i < iNum; ++i) {WARN_IF(coreUintW(coreData::PrintBase(aacCharArray[i], iLength, pcString, i)) >= iLength) {} asHashString[i] = aacCharArray[i];}}
-        inline const coreHashString& operator [] (const coreUintW iIndex)const {ASSERT(iIndex < iNum) return asHashString[iIndex];}
-    };
-}
-
-#define __STRING_LIST(s,n,v)              \
-    static const coreChar v ## __a[] = s; \
-    static const coreStringList<v ## __a, ARRAY_SIZE(v ## __a), n> v;
-
-__STRING_LIST(CORE_SHADER_UNIFORM_LIGHT_POSITION,  CORE_GRAPHICS_LIGHTS,      s_asLightPosition)
-__STRING_LIST(CORE_SHADER_UNIFORM_LIGHT_DIRECTION, CORE_GRAPHICS_LIGHTS,      s_asLightDirection)
-__STRING_LIST(CORE_SHADER_UNIFORM_LIGHT_VALUE,     CORE_GRAPHICS_LIGHTS,      s_asLightValue)
-__STRING_LIST(CORE_SHADER_UNIFORM_TEXTURE_2D,      CORE_TEXTURE_UNITS_2D,     s_asTexture2D)
-__STRING_LIST(CORE_SHADER_UNIFORM_TEXTURE_SHADOW,  CORE_TEXTURE_UNITS_SHADOW, s_asTextureShadow)
-__STRING_LIST(CORE_SHADER_OUTPUT_COLOR,            CORE_SHADER_OUTPUT_COLORS, s_asOutColor)
+CORE_HASHSTRING_LIST(CORE_SHADER_UNIFORM_LIGHT_POSITION,  CORE_GRAPHICS_LIGHTS,      s_asLightPosition)
+CORE_HASHSTRING_LIST(CORE_SHADER_UNIFORM_LIGHT_DIRECTION, CORE_GRAPHICS_LIGHTS,      s_asLightDirection)
+CORE_HASHSTRING_LIST(CORE_SHADER_UNIFORM_LIGHT_VALUE,     CORE_GRAPHICS_LIGHTS,      s_asLightValue)
+CORE_HASHSTRING_LIST(CORE_SHADER_UNIFORM_TEXTURE_2D,      CORE_TEXTURE_UNITS_2D,     s_asTexture2D)
+CORE_HASHSTRING_LIST(CORE_SHADER_UNIFORM_TEXTURE_SHADOW,  CORE_TEXTURE_UNITS_SHADOW, s_asTextureShadow)
+CORE_HASHSTRING_LIST(CORE_SHADER_OUTPUT_COLOR,            CORE_SHADER_OUTPUT_COLORS, s_asOutColor)
 
 
 // ****************************************************************
