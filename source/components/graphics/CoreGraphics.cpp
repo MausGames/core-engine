@@ -863,6 +863,8 @@ void CoreGraphics::TakeScreenshot()
 /* update the graphics scene */
 void CoreGraphics::__UpdateScene()
 {
+    ASSERT(!coreFrameBuffer::GetCurrent())
+
     // take screenshot
     if(Core::Input->GetKeyboardButton(CORE_INPUT_KEY(PRINTSCREEN), CORE_INPUT_PRESS))
     {

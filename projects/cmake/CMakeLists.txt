@@ -98,7 +98,7 @@ if(CORE_EMSCRIPTEN)
 
     target_compile_options(
         CoreEngine PUBLIC
-        -pipe -Wall -Wextra -Wpedantic -msse3
+        -pipe -Wall -Wextra -Wpedantic -fno-threadsafe-statics -msse3
         -matomics -mbulk-memory -mextended-const -mmultivalue -mmutable-globals -mnontrapping-fptoint -mreference-types -msign-ext -msimd128 -mtail-call
         $<IF:$<CONFIG:DEBUG>, -O0 -g3 -gsource-map -gsplit-dwarf -gz=zlib -ftrivial-auto-var-init=pattern, -Os -flto -ftrivial-auto-var-init=uninitialized -fwhole-program-vtables -fvirtual-function-elimination -fforce-emit-vtables -fstrict-vtable-pointers -fno-strict-overflow -ffinite-math-only -fno-signed-zeros -fno-trapping-math -fno-math-errno -ffp-contract=off -fno-rtti -fno-exceptions -Werror>
     )

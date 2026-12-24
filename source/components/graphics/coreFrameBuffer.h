@@ -130,6 +130,9 @@ public:
     inline const coreFloat&        GetNearClip     ()const                            {return m_fNearClip;}
     inline const coreFloat&        GetFarClip      ()const                            {return m_fFarClip;}
 
+    /* get currently frame buffer object */
+    static inline coreFrameBuffer* GetCurrent() {return s_pCurrent;}
+
 
 private:
     /* attach render targets */

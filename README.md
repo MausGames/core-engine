@@ -134,7 +134,7 @@ It is **designed to be supportive, versatile and powerful**, and to dynamically 
 ### ✏️ Utilities
 
 - **Containers:** list (contiguous), set (contiguous, unsorted/sorted), map (contiguous, unsorted/sorted, string-key optimization, access caching)
-- **Random Numbers:** [PCG-XSH-RR 64/32](https://www.pcg-random.org/), individual state objects
+- **Random Numbers:** [PCG-XSH-RR 64/32](https://www.pcg-random.org/), individual state objects, marble bags
 - **Compression:** [Zstandard](https://facebook.github.io/zstd/), also simple key-based in-place scrambling
 - **Hashing:** [xxHash](https://xxhash.com/) (primary), [Murmur 2+3](https://en.wikipedia.org/wiki/MurmurHash), [FNV-1a](https://en.wikipedia.org/wiki/Fowler%E2%80%93Noll%E2%80%93Vo_hash_function), [CRC-32](https://en.wikipedia.org/wiki/Cyclic_redundancy_check), string hashing, compile-time hashing, hash mixing
 - **String Functions:** transformations, tokenization, safe string copy, string building, fast value/string conversions, path extractions, and a lot more

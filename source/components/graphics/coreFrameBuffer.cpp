@@ -61,12 +61,6 @@ coreStatus coreFrameBuffer::Create(const coreVector2 vResolution, const coreFram
     const coreUint32 iHeight = F_TO_UI(vResolution.y);
     m_vResolution = coreVector2(I_TO_F(iWidth), I_TO_F(iHeight));
 
-    // set view properties
-    if(!m_fFOV)         m_fFOV         = Core::Graphics->GetFOV();
-    if(!m_fNearClip)    m_fNearClip    = Core::Graphics->GetNearClip();
-    if(!m_fFarClip)     m_fFarClip     = Core::Graphics->GetFarClip();
-    if(!m_fAspectRatio) m_fAspectRatio = Core::Graphics->GetAspectRatio();
-
     // check for multisampling
     const coreUint8 iSamples     = CLAMP(Core::Config->GetInt(CORE_CONFIG_GRAPHICS_ANTIALIASING), 0, Core::Graphics->GetMaxSamples());
     const coreBool  bIntelMorph  = CORE_GL_SUPPORT(INTEL_framebuffer_CMAA)               && (eType == CORE_FRAMEBUFFER_CREATE_MULTISAMPLED) && (iSamples == 1u);
@@ -225,6 +219,7 @@ void coreFrameBuffer::Delete()
     // reset properties
     m_iIdentifier = 0u;
     m_vResolution = coreVector2(0.0f,0.0f);
+    m_bIntelMorph = false;
 }
 
 
@@ -298,12 +293,18 @@ void coreFrameBuffer::StartDraw()
         s_afViewData[5] = Core::Graphics->GetAspectRatio();
     }
 
+    // select new view properties
+    const coreFloat fFOV         = m_fFOV         ? m_fFOV         : s_afViewData[2];
+    const coreFloat fNearClip    = m_fNearClip    ? m_fNearClip    : s_afViewData[3];
+    const coreFloat fFarClip     = m_fFarClip     ? m_fFarClip     : s_afViewData[4];
+    const coreFloat fAspectRatio = m_fAspectRatio ? m_fAspectRatio : s_afViewData[5];
+
     // set frame buffer
     glBindFramebuffer(GL_FRAMEBUFFER, m_iIdentifier);
     s_pCurrent = this;
 
     // set view frustum
-    Core::Graphics->SetView(m_vResolution, m_fFOV, m_fNearClip, m_fFarClip, m_fAspectRatio);
+    Core::Graphics->SetView(m_vResolution, fFOV, fNearClip, fFarClip, fAspectRatio);
 
     // update debug counters
     Core::Debug->CounterAdd(CORE_DEBUG_COUNTER_BINDS_FRAMEBUFFER, 1u);
