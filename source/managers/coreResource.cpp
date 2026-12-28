@@ -22,6 +22,7 @@ coreResourceHandle::coreResourceHandle(coreResource* pResource, coreFile* pFile,
 , m_bAutomatic (bAutomatic)
 , m_bPersist   (bPersist)
 , m_bProxy     (false)
+, m_bLoad      (false)
 , m_bUnload    (false)
 , m_iIndex     (CORE_RESOURCE_INDEX_INVALID)
 , m_eType      (eType)
@@ -146,15 +147,17 @@ coreResourceManager::coreResourceManager()noexcept
 , m_apDirectFile  {}
 , m_apProxy       {}
 , m_apRelation    {}
+, m_aiUnloadQueue {}
 , m_iNumUnmanaged (0u)
 , m_ResourceLock  ()
 , m_FileLock      ()
 , m_bActive       (false)
 {
     // reserve some memory
-    m_apHandle    .reserve(0x1000u);
-    m_apDirectFile.reserve(0x1000u);
-    m_apRelation  .reserve(0x1000u);
+    m_apHandle     .reserve(0x1000u);
+    m_apDirectFile .reserve(0x1000u);
+    m_apRelation   .reserve(0x1000u);
+    m_aiUnloadQueue.reserve(CORE_RESOURCE_KEEP_LOADED + 1u);
 
     // configure resource thread
     this->SetFrequency(120.0f);
@@ -418,12 +421,32 @@ void coreResourceManager::ApplyNullify()
     {
         coreResourceHandle* pCurHandle = (*it);
 
-        // only process marked resource handles
-        if(!pCurHandle->m_bUnload) continue;
-        pCurHandle->m_bUnload = false;
+        if(pCurHandle->m_bLoad)
+        {
+            pCurHandle->m_bLoad = false;
 
-        // check reference-counter and unload
-        if(!pCurHandle->GetRefCount()) pCurHandle->Nullify();
+            // remove resource from queue
+            m_aiUnloadQueue.erase(pCurHandle->GetIndex());
+        }
+
+        if(pCurHandle->m_bUnload)
+        {
+            pCurHandle->m_bUnload = false;
+
+            // add resource to queue
+            m_aiUnloadQueue.insert(pCurHandle->GetIndex());
+
+            // keep some resources in memory
+            if(m_aiUnloadQueue.size() > CORE_RESOURCE_KEEP_LOADED)
+            {
+                // take resource from queue
+                coreResourceHandle* pUnloadHandle = coreResourceManager::FetchHandle(m_aiUnloadQueue.front());
+                m_aiUnloadQueue.pop_front();
+
+                // check reference-counter and unload
+                if(!pUnloadHandle->GetRefCount()) pUnloadHandle->Nullify();
+            }
+        }
     }
 }
 

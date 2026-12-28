@@ -25,6 +25,7 @@
 // ****************************************************************
 /* resource definitions */
 #define CORE_RESOURCE_INDICES       (4096u)   // max number of concurrent resource indices
+#define CORE_RESOURCE_KEEP_LOADED   (64u)     // max number of unreferenced resources to keep in memory
 #define CORE_RESOURCE_INDEX_INVALID (0u)      // invalid/unused resource index value
 
 #define CORE_RESOURCE_WAIT_DEFAULT  (1.0f)
@@ -120,7 +121,8 @@ private:
     coreBool   m_bAutomatic : 1;           // updated automatically by the resource manager
     coreBool   m_bPersist   : 1;           // loaded on startup and kept in memory
     coreBool   m_bProxy     : 1;           // resource proxy without own resource
-    coreBool   m_bUnload    : 1;           // check if resource needs to be unloaded
+    coreBool   m_bLoad      : 1;           // forwarded loading state
+    coreBool   m_bUnload    : 1;           // forwarded unloading state
 
     coreResourceIndex m_iIndex;            // unique resource index
     coreResourceType  m_eType;             // cached resource type
@@ -152,8 +154,8 @@ public:
     inline coreBool      IsLoading     ()const {return (!this->IsLoaded() && m_iRefCount);}
 
     /* control the reference-counter */
-    inline void RefIncrease() {m_iRefCount.FetchAdd(1u); ASSERT(m_iRefCount)}
-    inline void RefDecrease() {ASSERT(m_iRefCount) if(!m_iRefCount.SubFetch(1u)) m_bUnload = true;}
+    inline void RefIncrease() {if(!m_iRefCount.FetchAdd(1u) && !m_bProxy) m_bLoad = true; ASSERT(m_iRefCount)}
+    inline void RefDecrease() {ASSERT(m_iRefCount) if(!m_iRefCount.SubFetch(1u) && !m_bProxy) m_bUnload = true;}
 
     /* handle resource loading */
     inline coreBool Update () {if(!m_bProxy) {const coreLocker oLocker(&m_UpdateLock); if(this->IsLoading() && !m_bAutomatic)      {m_eStatus = m_pResource->Load(m_pFile); this->__UpdateModified(); return true;}} return false;}
@@ -220,6 +222,8 @@ private:
     coreMap<coreResourceHandle*, coreResourceHandle*> m_apProxy;           // resource proxies pointing to foreign handles <proxy, foreign>
 
     coreSet<coreResourceRelation*> m_apRelation;                           // objects to reset with the resource manager
+
+    coreSet<coreResourceIndex> m_aiUnloadQueue;                            // unreferenced resources waiting to be unloaded
 
     coreUint16 m_iNumUnmanaged;                                            // current number of unmanaged resource handles
 
