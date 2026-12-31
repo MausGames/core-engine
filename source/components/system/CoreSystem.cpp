@@ -87,6 +87,29 @@ CoreSystem::CoreSystem()noexcept
         },
         r_cast<void*>(nOldFunc));
 
+    #if defined(_CORE_DEBUG_)
+
+        // get default assertion handler (message box)
+        const SDL_AssertionHandler nOldHandler = SDL_GetAssertionHandler(NULL);
+
+        // register new assertion handler
+        SDL_SetAssertionHandler([](const SDL_AssertData* pAssertData, void* pUserData)
+        {
+            // show message box
+            const SDL_AssertState eState = r_cast<SDL_AssertionHandler>(pUserData)(pAssertData, NULL);
+
+            if(eState == SDL_ASSERTION_ABORT)
+            {
+                // manually exit on abort (to prevent threading crashes)
+                std::quick_exit(EXIT_FAILURE);
+            }
+
+            return eState;
+        },
+        r_cast<void*>(nOldHandler));
+
+    #endif
+
         // get SDL version
         const coreInt32 iVersionSDL = SDL_GetVersion();
         const coreInt32 iVersionTTF = TTF_Version();
